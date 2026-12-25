@@ -12,9 +12,9 @@ export const SIDEWALK_Y = 0.14;
 
 export const BLOCK_LEN = 36;
 
-export const START_SPEED = 13.5;
-export const MAX_SPEED = 34;
-export const SPEED_RAMP = 1500; // meters; exponential approach to max speed
+export const START_SPEED = 17;
+export const MAX_SPEED = 38;
+export const SPEED_RAMP = 900; // meters; exponential approach to max speed
 export const BOOST_SPEED_MUL = 1.5;
 export const BOOST_DURATION = 6.0;
 export const BOOST_ITEMS = 10;

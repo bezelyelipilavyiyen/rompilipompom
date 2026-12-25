@@ -670,7 +670,7 @@ export class AudioEngine {
     if (!this._ok()) return;
     const ctx = this.ctx;
     const t = this._t(0.002);
-    if (ctx.currentTime - this._comboTime > 1.1) this._combo = 0;
+    if (ctx.currentTime - this._comboTime > 2.0) this._combo = 0;
     else this._combo = Math.min(this._combo + 1, COIN_STEPS.length - 1);
     this._comboTime = ctx.currentTime;
     const semi = COIN_STEPS[this._combo];
@@ -678,6 +678,41 @@ export class AudioEngine {
     this._tone('triangle', f, f, t, 0.075, 0.085, this.sfxBus, { attack: 0.003 });
     this._tone('triangle', f * 1.5, f * 1.5, t + 0.055, 0.18, 0.105, this.sfxBus, { attack: 0.004 });
     this._tone('sine', f * 3, f * 3, t + 0.055, 0.14, 0.03, this.sfxBus, { attack: 0.004 });
+    // punchy body + glittering tail that grows with the chain
+    const heat = this._combo / (COIN_STEPS.length - 1);
+    this._tone('sine', 220, 110, t, 0.07, 0.11, this.sfxBus, { attack: 0.002 });
+    this._noise(t, 0.05 + heat * 0.08, { type: 'highpass', f0: 6500, gain: 0.03 + heat * 0.03, attack: 0.002 });
+    if (heat > 0.45) this._tone('sine', f * 4, f * 4, t + 0.11, 0.16, 0.025 * heat, this.sfxBus, { attack: 0.003 });
+  }
+
+  whoosh() {
+    if (!this._ok()) return;
+    const t = this._t(0.002);
+    this._noise(t, 0.3, { type: 'bandpass', f0: 500, f1: 4500, Q: 1.8, gain: 0.3, attack: 0.08 });
+    this._tone('sine', 880, 1760, t + 0.08, 0.18, 0.07, this.sfxBus, { attack: 0.01 });
+  }
+
+  fanfare() {
+    if (!this._ok()) return;
+    const t = this._t(0.002);
+    [523, 659, 784, 1047, 1319].forEach((f, i) => this._tone('triangle', f, f, t + i * 0.08, 0.35, 0.11, this.sfxBus, { attack: 0.004 }));
+  }
+
+  /** Level-up stinger: riser, bass drop and a chord that climbs with the tier. */
+  comboTier(tier) {
+    if (!this._ok()) return;
+    const t = this._t(0.002);
+    const root = 523.25 * Math.pow(2, (tier * 3) / 12);
+    this._noise(t, 0.22, { type: 'bandpass', f0: 600, f1: 7000, Q: 2, gain: 0.12, attack: 0.16 });
+    this._tone('sine', 160, 45, t + 0.18, 0.4, 0.26, this.sfxBus, { attack: 0.004 });
+    // cymbal crash and a second boom on the drop
+    this._noise(t + 0.18, 0.9 + tier * 0.25, { type: 'highpass', f0: 4200, gain: 0.14, attack: 0.004 });
+    this._tone('sawtooth', 82, 41, t + 0.18, 0.6, 0.12 + tier * 0.02, this.sfxBus, { attack: 0.004, lp: 600 });
+    [1, 1.26, 1.498, 2, 2.52].slice(0, 3 + Math.min(tier, 2)).forEach((r, i) => {
+      const s = t + 0.18 + i * 0.045;
+      this._tone('square', root * r, root * r, s, 0.24, 0.045, this.sfxBus, { attack: 0.004, lp: 4200 });
+      this._tone('triangle', root * r * 2, root * r * 2, s, 0.34, 0.05, this.sfxBus, { attack: 0.004 });
+    });
   }
 
   /** Harbor amber pickup: bright rising chime over a warm thump. */
@@ -963,7 +998,7 @@ export class AudioEngine {
   playComboVoice(name) {
     if (!this._ok()) return 0.9;
     const ctx = this.ctx;
-    const t = this._t(0.03);
+    const t = this._t(0.2); // lands on the stinger's drop
     const buf = this.comboVoiceBufs ? this.comboVoiceBufs[name] : null;
     let dur = 0.9;
 

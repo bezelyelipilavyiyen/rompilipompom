@@ -15,6 +15,7 @@ import './ui/hud.css';
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 import {
   START_SPEED,
@@ -48,6 +49,7 @@ import { Player } from './game/player.js';
 import { BoostSystem } from './game/boost.js';
 import { checkObstacleHits } from './game/collisions.js';
 import { ScoreSystem } from './game/score.js';
+import { Extras } from './game/extras.js';
 import { ComboSystem } from './game/combo.js';
 import { Director } from './game/director.js';
 import { CameraRig } from './game/cameraRig.js';
@@ -182,8 +184,12 @@ async function boot() {
     QUALITY_PRESETS[currentQuality].aniso
   );
   const texPromise = loadTextures(manager, maxAniso);
+  const dracoLoader = new DRACOLoader(manager);
+  dracoLoader.setDecoderPath(assetUrl('assets/draco/'));
+  const gltfLoader = new GLTFLoader(manager);
+  gltfLoader.setDRACOLoader(dracoLoader);
   const gltfPromise = new Promise((resolve, reject) => {
-    new GLTFLoader(manager).load(assetUrl('assets/models/character.glb'), resolve, undefined, reject);
+    gltfLoader.load(assetUrl('assets/models/character.glb'), resolve, undefined, reject);
   });
   const [tex, gltf] = await Promise.all([texPromise, gltfPromise]);
 
@@ -221,6 +227,7 @@ async function boot() {
 
   const score = new ScoreSystem();
   const combo = new ComboSystem();
+  const extras = new Extras({ scene, audio, storage });
   const director = new Director(obstacles, collectibles);
 
   const q0 = QUALITY_PRESETS[currentQuality];
@@ -373,10 +380,12 @@ async function boot() {
         break;
       case 'jump':
         audio.jump();
+        extras.track('jump');
         particles.jumpPuff(player.x, 0.05);
         break;
       case 'slide':
         audio.slide();
+        extras.track('slide');
         particles.landDust(player.x, 0.02, 0.05, 0.55);
         break;
       case 'slideTick': {
@@ -404,11 +413,15 @@ async function boot() {
 
     // coin combo: every pickup feeds the chain (lucky / amber by coin value)
     const chain = combo.add(units);
+    extras.track('coin');
+    extras.track('combo', chain.count);
+    if (chain.tierUp && chain.active) extras.fireworks();
     ui.setCombo(chain.count, chain.tier, chain.tierUp);
     if (chain.tierUp && chain.active) {
       state.flash = Math.max(state.flash, 0.14);
       cameraRig.addShake(0.14);
     }
+    if (chain.tierUp && chain.active) audio.comboTier(chain.tier);
     if (chain.voice) audio.playComboVoice(chain.voice);
 
     const py = Math.max(0.35, c.y);
@@ -698,6 +711,7 @@ async function boot() {
     if (dt > 0.05) dt = 0.05;
 
     const phase = state.phase;
+    extras.show(phase);
     if (phase === 'paused' || phase === 'loading') return;
 
     // keep the hero light locked to the runner
@@ -743,6 +757,13 @@ async function boot() {
       collectibles.update(dt, travel, time, { x: player.x, y: player.y }, boost.active, onCollect);
 
       // obstacles always end the run — the roar gives speed and the coin magnet, not armor
+      extras.update(dt, travel, player);
+      if (extras.nearMiss(obstacles.active, player)) {
+        score.coins += 2;
+        if (combo.active) combo.timer = 2;
+        cameraRig.addShake(0.2);
+        state.flash = Math.max(state.flash, 0.12);
+      }
       const hits = checkObstacleHits(player.getBox(), obstacles.active);
       if (hits.length) triggerDeath(hits[0]);
 
@@ -773,6 +794,7 @@ async function boot() {
         adaptQuality(dt);
       }
     } else if (phase === 'dying') {
+      extras.update(dt, 0, null);
       state.deathT += dt;
       const baseSpeed = speedAtDistance(score.distance);
       const k = clamp01(1 - state.deathT / 1.05);

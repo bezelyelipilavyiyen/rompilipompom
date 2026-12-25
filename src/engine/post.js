@@ -340,12 +340,29 @@ const GradeShader = {
       col.g = texture2D(tDiffuse, uv).g;
       col.b = texture2D(tDiffuse, uv - shift).b;
 
+      // --- clarity: unsharp mask ---
+      vec2 px = vec2(dFdx(uv.x), dFdy(uv.y));
+      vec3 blur = 0.25 * (texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb
+        + texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb);
+      col += clamp(col - blur, -0.08, 0.08) * 0.55;
+
+      // --- anamorphic streaks from bright lights ---
+      vec3 streakSum = vec3(0.0);
+      for (int i = 1; i <= 8; i++) {
+        float f = float(i);
+        vec2 o = vec2(f * 0.011, 0.0);
+        vec3 a = texture2D(tDiffuse, uv + o).rgb;
+        vec3 b = texture2D(tDiffuse, uv - o).rgb;
+        streakSum += (max(a - 0.86, 0.0) + max(b - 0.86, 0.0)) * (1.0 - f / 9.0);
+      }
+      col += streakSum * vec3(0.35, 0.55, 1.0) * 0.16;
+
       // --- exposure lift ---
       col += uExposureComp;
 
       // --- split toning: cool shadows, warm highlights ---
       float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      vec3 shadowTint = vec3(0.905, 1.005, 1.085);
+      vec3 shadowTint = vec3(0.82, 1.02, 1.17);
       vec3 highTint = vec3(1.065, 1.0, 0.915);
       vec3 tint = mix(shadowTint, highTint, smoothstep(0.06, 0.78, lum));
       col *= tint;
@@ -353,7 +370,7 @@ const GradeShader = {
       // --- contrast S-curve ---
       col = clamp(col, 0.0, 1.0);
       vec3 s = col * col * (3.0 - 2.0 * col);
-      col = mix(col, s, 0.24);
+      col = mix(col, s, 0.2);
 
       // --- saturation ---
       float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -503,11 +520,11 @@ export class PostPipeline {
 
     if (q.bloom) {
       const tonemap = new ShaderPass(TonemapShader);
-      tonemap.uniforms.uExposure.value = qKey === 'ultra' ? 1.0 : 1.04;
+      tonemap.uniforms.uExposure.value = qKey === 'ultra' ? 0.88 : 0.92;
       composer.addPass(tonemap);
       this.tonemap = tonemap;
 
-      const bloom = new UnrealBloomPass(new THREE.Vector2(effW, effH), 0.2, 0.42, 0.88);
+      const bloom = new UnrealBloomPass(new THREE.Vector2(effW, effH), 0.34, 0.65, 0.86);
       composer.addPass(bloom);
       this.bloom = bloom;
     }
@@ -596,7 +613,7 @@ export class PostPipeline {
     }
     if (this.bloom) {
       // bloom slightly hotter while boosting
-      this.bloom.strength = 0.2 + 0.24 * (state.boost || 0);
+      this.bloom.strength = 0.34 + 0.28 * (state.boost || 0);
     }
 
     try {

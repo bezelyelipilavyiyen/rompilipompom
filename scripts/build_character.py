@@ -106,6 +106,13 @@ desired = dict(
     export_morph=False,
     export_nla_strips=False,
     export_bake_animation=False,
+    export_draco_mesh_compression_enable=True,
+    export_draco_mesh_compression_level=6,
+    export_draco_position_quantization=14,
+    export_draco_normal_quantization=10,
+    export_draco_texcoord_quantization=12,
+    export_draco_color_quantization=10,
+    export_draco_generic_quantization=12,
 )
 kwargs = {k: v for k, v in desired.items() if k in valid and k != "filepath"}
 print("export kwargs:", sorted(kwargs.keys()))
@@ -233,6 +240,9 @@ if PREVIEW:
     render("head_tq", None, 0, (0.74, 1.14, 1.895), (0.0, 0.07, 1.790))
     render("shoes_front", None, 0, (0.22, 0.86, 0.26), (0.0, 0.05, 0.13))
     render("shoes_side", None, 0, (0.88, 0.06, 0.24), (0.0, 0.04, 0.13))
+    render("shoes_back", None, 0, (0.18, -0.82, 0.38), (0.0, 0.02, 0.12))
+    render("face_front", None, 0, (0.0, 1.42, 1.85), (0.0, 0.12, 1.775))
+    render("face_cheek", None, 0, (1.02, 0.72, 1.74), (0.02, 0.02, 1.70))
 
     # ---- animated poses
     A_FRONT = ((1.55, 3.25, 1.40), (0.0, 0.0, 1.00))

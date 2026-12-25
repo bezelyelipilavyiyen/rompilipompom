@@ -1,6 +1,7 @@
 // The runner: GLB character, skeletal animation state machine, lane physics and
 // jump / slide / boost / death handling.
 
+import { rim } from './extras.js';
 import * as THREE from 'three';
 import {
   LANES,
@@ -47,6 +48,19 @@ export class Player {
           if (!m) continue;
           if ('envMapIntensity' in m) m.envMapIntensity = 1.25;
           if (m.isMeshStandardMaterial) {
+            // rim light: separates the runner from the dark street
+            m.onBeforeCompile = (shader) => {
+              shader.uniforms.uCool = rim.cool;
+              shader.uniforms.uWarm = rim.warm;
+              shader.fragmentShader = 'uniform vec3 uCool;\nuniform vec3 uWarm;\n' + shader.fragmentShader.replace(
+                '#include <opaque_fragment>',
+                `float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
+                float side = smoothstep(-0.3, 0.3, normal.x);
+                outgoingLight += rim * mix(uCool, uWarm, side) * 0.9;
+                #include <opaque_fragment>`
+              );
+            };
+            m.customProgramCacheKey = () => 'rpp-rim';
             m.shadowSide = THREE.FrontSide;
             if (m.roughness !== undefined) m.roughness = Math.min(1, Math.max(0.2, m.roughness));
           }

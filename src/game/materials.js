@@ -97,11 +97,10 @@ export function buildMaterials(tex) {
   M.road = std({
     map: tex.roadMap,
     normalMap: tex.roadNormal,
-    normalScale: new THREE.Vector2(0.42, 0.42),
-    roughnessMap: tex.roadRough,
-    roughness: 1.0,
+    normalScale: new THREE.Vector2(0.12, 0.12),
+    roughness: 0.36,
     metalness: 0.0,
-    envMapIntensity: 0.95,
+    envMapIntensity: 0.8,
   });
   M.sidewalk = std({
     map: tex.sidewalkMap,
@@ -253,6 +252,31 @@ export function buildMaterials(tex) {
   M.winCool = hdrBasic(0.68, 1.16, 1.8);
   M.winDim = hdrBasic(0.6, 0.4, 0.24);
   M.winShop = hdrBasic(1.42, 0.8, 0.3);
+  // room interiors: lamp glow, curtains and furniture silhouettes
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 96;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 30, 4, 32, 40, 72);
+  grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#4a4a4a');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 96);
+  g.fillStyle = 'rgba(0,0,0,0.45)';
+  g.fillRect(0, 0, 11, 96); g.fillRect(53, 0, 11, 96); g.fillRect(16, 72, 26, 24); g.fillRect(0, 0, 64, 12);
+  const room = new THREE.CanvasTexture(c);
+  room.colorSpace = THREE.SRGBColorSpace;
+  for (const n of ['winWarm', 'winWarmDeep', 'winCool', 'winDim']) M[n].map = room;
+  // street-art posters
+  ['ROMPI!', 'POMPA', 'ROAR'].forEach((word, i) => {
+    const p = document.createElement('canvas'); p.width = 128; p.height = 160;
+    const q = p.getContext('2d');
+    q.fillStyle = ['#d93a6a', '#1c8fa8', '#d98a1c'][i]; q.fillRect(0, 0, 128, 160);
+    for (let n = 0; n < 500; n++) { q.fillStyle = `rgba(${n % 2 ? '0,0,0' : '255,255,255'},0.12)`; q.fillRect(Math.random() * 128, Math.random() * 160, 3, 3); }
+    q.fillStyle = '#fff4dc'; q.textAlign = 'center'; q.font = '700 34px sans-serif'; q.fillText(word, 64, 90, 112);
+    q.strokeStyle = '#fff4dc'; q.lineWidth = 5; q.strokeRect(9, 9, 110, 142);
+    const t = new THREE.CanvasTexture(p); t.colorSpace = THREE.SRGBColorSpace;
+    M['poster' + i] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 });
+  });
+  M.neonPink = hdrBasic(3.2, 0.25, 1.5);
+  M.neonCyan = hdrBasic(0.2, 2.3, 2.8);
   M.lampHead = hdrBasic(4.4, 2.55, 1.0);
   M.tailLight = hdrBasic(3.6, 0.28, 0.14);
   M.headLight = hdrBasic(3.4, 2.6, 1.55);

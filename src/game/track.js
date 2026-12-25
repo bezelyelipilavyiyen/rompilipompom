@@ -191,6 +191,22 @@ function addBuilding(k, group, M, rng, side, baseX, zHi, w, style, extra) {
     receive: false,
   });
 
+  if (rng() < 0.6) {
+    k.plane('poster' + Math.floor(rng() * 3), 1.3, 1.65, xFace - s * 0.12, 1.75, zHi - 1 - rng() * Math.max(0, w - 2), {
+      ry: -s * Math.PI / 2, keepUV: true, cast: false,
+    });
+  }
+
+  // ---------------- neon blade sign ----------------
+  if (rng() < 0.7) {
+    const neon = rng() < 0.5 ? 'neonPink' : 'neonCyan';
+    const nz = zHi - 0.5 - rng() * Math.max(0, w - 1);
+    const ny = groundH + 1.4;
+    k.box('metalDark', 0.7, 2.7, 0.14, xFace - s * 0.45, ny, nz, { cast: false });
+    for (let n = 0; n < 4; n++) k.box(neon, 0.46, 0.34, 0.2, xFace - s * 0.45, ny - 0.9 + n * 0.6, nz, { cast: false });
+    k.box(neon, 0.08, 0.08, Math.max(1, w * 0.7), xFace - s * 0.1, groundH - 0.12, zHi - w / 2, { cast: false });
+  }
+
   // ---------------- upper floor windows ----------------
   const winCols = Math.max(1, Math.floor((w - 1.5) / 2.3));
   const colSpacing = 2.3;

@@ -2,12 +2,15 @@
 ROMPILIPOMPOM — coin-combo voice asset generator.
 
 Renders the three combo callouts on top of the shared VoiceStudio / OmniVoice
-pipeline from gen_voice.py:
+pipeline from gen_voice.py. Delivery is modelled on the arcade-announcer stutter
+call ("M-M-M-Monsterkill"), kept light so it reads as a quick vocal bounce: the
+word's opening syllable is repeated twice in tight, room-glued pulses, then the
+full word slams in over a sub impact through a saturated, heavily compressed
+announcer chain with doubles, slap echoes and a hall tail.
 
-  combo_pompa.wav      15-coin tier  — breathy, falling-pitch female moan
-  combo_amonga.wav     30-coin tier  — young, bright male announcer call
-  combo_kongalala.wav  60-coin tier  — mid-deep male call (between the normal
-                                       narration tone and the ROMPILIPOMPOM roar)
+  combo_pompa.wav      15-coin tier  — punchy female announcer
+  combo_amonga.wav     30-coin tier  — bright young male announcer
+  combo_kongalala.wav  60-coin tier  — deep male announcer with chest/growl
 
 The signature ROMPILIPOMPOM clip (rompilipompom.wav) is never touched here.
 
@@ -43,55 +46,62 @@ TMP = tempfile.mkdtemp(prefix="rompi_combo_voice_")
 # ----------------------------------------------------------------------------
 # raw takes (text, instruct tags, speed, seeds) — VoiceStudio / OmniVoice
 # ----------------------------------------------------------------------------
+# OmniVoice only accepts demographic/quality tags (female, male, young adult,
+# middle-aged, teenager, low/moderate/high pitch, accents, whisper). The
+# aggressive arcade delivery comes from the all-caps take text plus the
+# stutter/saturation/compression chain below.
 TAKES = {
     # name -> list of (text, instruct, speed, seeds)
     "pompa": [
-        ("Poohm-paah...", "female, young adult, low pitch, american accent", 0.6, [31, 11, 5, 23, 3, 9, 42, 7, 17]),
+        ("POMPA!", "female, young adult, low pitch, american accent", 0.98, [400, 401, 402, 403, 404, 405, 406, 407]),
+        ("Pompa!", "female, young adult, low pitch, american accent", 0.95, [408, 409, 410, 411]),
     ],
     "amonga": [
-        ("Amonga!", "male, teenager, high pitch, american accent", 0.92, [3, 21, 42, 8, 15, 31, 7]),
-        ("Amonga!", "male, young adult, high pitch, american accent", 0.95, [42, 3, 21, 5, 11, 17, 23, 31, 9, 13, 19, 27, 33, 51, 77, 99, 101]),
+        ("Amonga!", "male, young adult, high pitch, american accent", 1.1, [202, 200, 203, 204, 207, 208]),
+        ("AMONGA!", "male, young adult, high pitch, american accent", 1.05, [201, 205, 206]),
     ],
     "kongalala": [
-        ("Kongalala!", "male, middle-aged, moderate pitch, american accent", 0.86, [4, 3, 8, 15, 27, 21, 42, 11, 23]),
+        ("KONGALALA!", "male, middle-aged, low pitch, american accent", 1.05, [300, 301, 302, 303]),
+        ("Kongalala!", "male, middle-aged, low pitch, american accent", 1.02, [304, 305, 306]),
     ],
 }
 
 # raw-take gate: ranges and quality floors a clean VoiceStudio take must meet
 RAW_WINDOW = {
     "pompa": dict(
-        f0=(175.0, 290.0), p90_max=330.0, dur=(0.45, 1.20),
-        vr_min=0.55, rough_max=0.14, hi5_max=0.03, cen_max=1000.0, v_min=8,
+        f0=(190.0, 330.0), p90_max=380.0, dur=(0.45, 1.35),
+        vr_min=0.50, rough_max=0.15, hi5_max=0.02, cen_max=1400.0, v_min=8,
     ),
     "amonga": dict(
-        f0=(170.0, 260.0), p90_max=330.0, dur=(0.40, 1.00),
-        vr_min=0.55, rough_max=0.16, hi5_max=0.03, cen_max=1000.0, v_min=8,
+        f0=(155.0, 245.0), p90_max=330.0, dur=(0.45, 1.25),
+        vr_min=0.55, rough_max=0.12, hi5_max=0.02, cen_max=900.0, v_min=12,
     ),
     "kongalala": dict(
-        f0=(105.0, 155.0), p90_max=180.0, dur=(0.55, 1.20),
-        vr_min=0.55, rough_max=0.12, hi5_max=0.03, cen_max=1000.0, v_min=10,
+        f0=(80.0, 130.0), p90_max=160.0, dur=(0.50, 1.30),
+        vr_min=0.55, rough_max=0.10, hi5_max=0.02, cen_max=900.0, v_min=14,
     ),
 }
 
-# mastered-clip gate + ranking target (f0 in Hz, dur in seconds)
+# mastered-clip gate + ranking target (f0 is no longer tracked post-saturation;
+# duration in seconds, centroid in Hz)
 FINAL_WINDOW = {
     "pompa": dict(
-        f0=(160.0, 265.0), dur=(0.85, 1.55), cen=(420.0, 1150.0),
-        hi5_max=0.035, vr_min=0.35, v_min=10, ideal_f0=195.0, ideal_dur=1.15, dur_w=35.0,
+        dur=(1.10, 2.20), cen=(900.0, 3000.0), hi5_max=0.04,
+        ideal_dur=1.38, ideal_cen=1500.0, dur_w=30.0,
     ),
     "amonga": dict(
-        f0=(195.0, 305.0), dur=(0.62, 1.10), cen=(1000.0, 1900.0),
-        hi5_max=0.035, vr_min=0.30, v_min=8, ideal_f0=238.0, ideal_dur=0.85, dur_w=40.0,
+        dur=(1.10, 2.30), cen=(700.0, 2600.0), hi5_max=0.04,
+        ideal_dur=1.42, ideal_cen=900.0, dur_w=30.0,
     ),
     "kongalala": dict(
-        f0=(100.0, 155.0), dur=(1.00, 1.60), cen=(450.0, 1100.0),
-        hi5_max=0.035, vr_min=0.35, v_min=12, ideal_f0=124.0, ideal_dur=1.30, dur_w=30.0,
+        dur=(1.40, 2.70), cen=(600.0, 2400.0), hi5_max=0.04,
+        ideal_dur=1.84, ideal_cen=900.0, dur_w=25.0,
     ),
 }
 
 # SAPI fallback voices (Windows built-in) — only used when VoiceStudio is down
 SAPI_VOICES = {
-    "pompa": ("Microsoft Zira Desktop", "Poohm paah", -2),
+    "pompa": ("Microsoft Zira Desktop", "Pompa!", 0),
     "amonga": ("Microsoft David Desktop", "Amonga!", 1),
     "kongalala": ("Microsoft David Desktop", "Kongalala!", 0),
 }
@@ -107,118 +117,148 @@ def to_raw_sr(x, sr):
     return x, RAW_SR
 
 
-def fade_edges(x, sr, fi=0.003, fo=0.02):
-    a = min(len(x) // 4, int(sr * fi))
-    b = min(len(x) // 3, int(sr * fo))
-    if a > 1:
-        x[:a] *= np.linspace(0, 1, a)
-    if b > 1:
-        x[-b:] *= np.linspace(1, 0, b)
-    return x
-
-
-def trim_voiced(x, sr, fmin=65.0, fmax=460.0, thresh=0.42, lead=0.015, tail=0.04):
-    """Keep only the voiced region (+ small pads). Drops leading noise and
-    trailing glitch chirps / breath that VoiceStudio sometimes appends."""
-    x = x / (np.abs(x).max() + 1e-9)
-    win = int(sr * 0.03)
-    hop = int(sr * 0.01)
-    lo = max(2, int(sr / fmax))
-    hi = min(win - 2, int(sr / fmin))
-    first = None
-    last = None
-    for i in range(0, max(1, len(x) - win), hop):
-        s = x[i:i + win]
-        if np.sqrt((s ** 2).mean()) < 0.05:
-            continue
-        s = s - s.mean()
-        ac = np.correlate(s, s, "full")[win - 1:]
-        if ac[0] <= 1e-12:
-            continue
-        ac = ac / ac[0]
-        k = int(np.argmax(ac[lo:hi])) + lo
-        if ac[k] >= thresh:
-            if first is None:
-                first = i
-            last = i + win
-    if first is None:
+def trim_env(x, sr, rel=0.045, pad_head=0.008, pad_tail=0.03):
+    """Envelope trim: cut to the voiced body so slicing starts at the onset."""
+    w = max(1, int(sr * 0.003))
+    env = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, mode="same"))
+    mx = env.max() + 1e-9
+    idx = np.where(env > rel * mx)[0]
+    if not len(idx):
         return x
-    a = max(0, first - int(sr * lead))
-    b = min(len(x), last + int(sr * tail))
+    a = max(0, idx[0] - int(sr * pad_head))
+    b = min(len(x), idx[-1] + int(sr * pad_tail))
     return x[a:b]
 
 
-def pitch_glide(x, start=1.05, end=0.89, power=1.2):
-    """Variable-rate resample: pitch + formants slide from `start` to `end`."""
-    n = len(x)
-    m = int(n / ((start + end) * 0.5)) + 8
-    t = np.linspace(0.0, 1.0, m)
-    rate = start + (end - start) * (t ** power)
-    pos = np.cumsum(rate)
-    pos = pos[pos < (n - 1)]
-    return np.interp(pos, np.arange(n), x)
+def prep(raw, sr, pitch=1.0):
+    x, sr = to_raw_sr(raw, sr)
+    x = x / (np.abs(x).max() + 1e-9)
+    x = trim_env(x, sr)
+    if abs(pitch - 1.0) > 1e-4:
+        x = gv.pitch_shift(x, pitch)
+        x = trim_env(x, sr)
+    x = x / (np.abs(x).max() + 1e-9)
+    return x, sr
 
 
-def breath_layer(x, sr, seed=4, lo=650.0, hi=5200.0):
-    """Airy noise gated by the voiced envelope — turns a vowel into a breathy moan."""
-    rng = np.random.default_rng(seed)
-    env = np.abs(x)
-    win = max(1, int(sr * 0.024))
-    env = np.convolve(env, np.ones(win) / win, mode="same")
-    env = env / (env.max() + 1e-9)
-    nz = rng.standard_normal(len(x))
-    nz = gv.butter_filt(nz, sr, "highpass", lo, order=2)
-    nz = gv.butter_filt(nz, sr, "lowpass", hi, order=2)
-    nz = nz * (env ** 0.85)
-    return nz / (np.abs(nz).max() + 1e-9)
+def make_pulses(word, sr, pulses, spacing, plen, ramp, fade_out=0.011, fade_in=0.002):
+    """Stutter intro: peak-normalised copies of the word's opening syllable.
+
+    Each pulse is the first `plen` seconds of the processed word, faded in/out
+    so there are no clicks, placed `spacing` apart and scaled by `ramp`.
+    """
+    sl = word[: int(sr * plen)].copy()
+    sl = sl / (np.abs(sl).max() + 1e-9)
+    fo = min(len(sl) // 2, int(sr * fade_out))
+    sl[-fo:] *= (np.linspace(1, 0, fo) ** 1.3)
+    fi = max(1, int(sr * fade_in))
+    sl[:fi] *= np.linspace(0, 1, fi) ** 0.6
+    dry = np.zeros(int(sr * ((pulses - 1) * spacing + plen + 0.02)))
+    for i in range(pulses):
+        pos = int(sr * i * spacing)
+        g = ramp[i] if i < len(ramp) else ramp[-1]
+        dry[pos:pos + len(sl)] += sl * g
+    return dry
 
 
-def stereo_stage(core, sr, tail_s, doubles, echoes, room, room_gain=0.06, room_pre=0.022):
-    n = len(core)
+def sat(x, drive=2.2, bias=0.08):
+    """Asymmetric tanh drive: adds odd grit plus a little even warmth."""
+    y = np.tanh(drive * (x + bias)) - np.tanh(drive * bias)
+    return y / (np.abs(y).max() + 1e-9)
+
+
+def mono_compress(x, sr, thresh_db=-20.0, ratio=4.0, attack=0.002, release=0.08,
+                  knee_db=6.0, makeup_db=5.0):
+    st = np.stack([x, x], axis=1)
+    y = gv.compress(st, sr, thresh_db=thresh_db, ratio=ratio, attack=attack,
+                    release=release, knee_db=knee_db, makeup_db=makeup_db)
+    return y[:, 0]
+
+
+def impact(sr, f0=78.0, f1=42.0, dur=0.28, gain=0.16):
+    """Short saturated sub sweep that lands under the main word."""
+    n = int(sr * dur)
+    t = np.arange(n) / sr
+    f = f0 + (f1 - f0) * (t / dur) ** 0.7
+    ph = 2 * np.pi * np.cumsum(f) / sr
+    env = np.exp(-t * 11.0) * np.minimum(1.0, t / 0.004)
+    return np.tanh(np.sin(ph) * 1.6) * env * gain
+
+
+def build_callout(word, sr, *, pulses, spacing, plen, ramp, gap, tail_s, room, room_gain,
+                  echoes, doubles, comp=None, impact_gain=0.0, pulse_room=0.020,
+                  seed_p=5, pulse_ir_len=0.28, pulse_pre=0.010, pulse_decay=7.5,
+                  peak=0.95, sub_tanh=1.06):
+    """Assemble tight stutter pulses + compressed wet word into the stereo callout.
+
+    The full word is compressed and gets the doubles, echoes, arena room and
+    sub impact; the pulses carry their own short-room glue so the two beats
+    bloom together like a vocal bounce instead of a hard cut. Soft-clipped and
+    peak-set at the end.
+    """
+    word = word / (np.abs(word).max() + 1e-9)
+    word_at = pulses * spacing + gap
+    ws = int(sr * word_at)
+    wstem = mono_compress(word, sr, **comp) if comp else word
+    wstem = wstem / (np.abs(wstem).max() + 1e-9)
+    n = len(wstem)
     tail = int(sr * tail_s)
-    total = n + tail
-    out_l = np.zeros(total)
-    out_r = np.zeros(total)
-    out_l[:n] += core
-    out_r[:n] += core
-
+    wlen = n + tail
+    left = np.zeros(wlen)
+    right = np.zeros(wlen)
+    left[:n] += wstem
+    right[:n] += wstem
     for hp_hz, delay_s, gain, pan in doubles:
-        src = gv.butter_filt(core, sr, "highpass", hp_hz, order=2)
+        src = gv.butter_filt(wstem, sr, "highpass", hp_hz, order=2)
         d = int(sr * delay_s)
         seg = src * gain * 1.4
-        end = min(total, d + n)
+        end = min(wlen, d + n)
         seg = seg[: end - d]
-        out_l[d:end] += seg * (1 - pan)
-        out_r[d:end] += seg * pan
-
+        left[d:end] += seg * (1 - pan)
+        right[d:end] += seg * pan
     for delay_s, gain, lp_hz in echoes:
         d = int(sr * delay_s)
-        if d >= total:
+        if d >= wlen:
             continue
-        seg = gv.butter_filt(core, sr, "lowpass", lp_hz, order=2)[: total - d]
-        out_l[d:d + len(seg)] += seg * gain * 0.92
-        out_r[d:d + len(seg)] += seg * gain * 1.08
-
+        seg = gv.butter_filt(wstem, sr, "lowpass", lp_hz, order=2)[: wlen - d]
+        left[d:d + len(seg)] += seg * gain * 0.92
+        right[d:d + len(seg)] += seg * gain * 1.08
     if room_gain > 0:
         ir = gv.make_room(sr, **room)
-        wl = signal.fftconvolve(core, ir[:, 0])
-        wr = signal.fftconvolve(core, ir[:, 1])
-        pre = int(sr * room_pre)
-        wet_len = min(len(wl), total - pre)
-        wet_l = np.zeros(total)
-        wet_r = np.zeros(total)
-        wet_l[pre:pre + wet_len] = gv.butter_filt(wl[:wet_len], sr, "highpass", 180, order=2)
-        wet_r[pre:pre + wet_len] = gv.butter_filt(wr[:wet_len], sr, "highpass", 180, order=2)
-        out_l += wet_l * room_gain
-        out_r += wet_r * room_gain
-
-    return np.stack([out_l, out_r], axis=1)
-
-
-def finish(st, sr, core_len, tail_s, fade_s, peak=0.94):
-    end = min(len(st), core_len + int(sr * tail_s))
-    st = st[:end]
-    fo = min(end, int(sr * fade_s))
+        wl = signal.fftconvolve(wstem, ir[:, 0])
+        wr = signal.fftconvolve(wstem, ir[:, 1])
+        m = min(len(wl), wlen)
+        wet_l = np.zeros(wlen)
+        wet_r = np.zeros(wlen)
+        wet_l[:m] = gv.butter_filt(wl[:m], sr, "highpass", 180, order=2)
+        wet_r[:m] = gv.butter_filt(wr[:m], sr, "highpass", 180, order=2)
+        left += wet_l * room_gain
+        right += wet_r * room_gain
+    total = ws + wlen
+    out_l = np.zeros(total)
+    out_r = np.zeros(total)
+    out_l[ws:] += left
+    out_r[ws:] += right
+    dry = make_pulses(word, sr, pulses, spacing, plen, ramp)
+    out_l[:len(dry)] += dry
+    out_r[:len(dry)] += dry
+    if pulse_room > 0:
+        glue = gv.make_room(sr, length=pulse_ir_len, decay=pulse_decay, seed=seed_p, lp=5200.0)
+        gl = signal.fftconvolve(dry, glue[:, 0])
+        gr = signal.fftconvolve(dry, glue[:, 1])
+        pre = int(sr * pulse_pre)
+        gm = min(len(gl), total - pre)
+        out_l[pre:pre + gm] += gv.butter_filt(gl[:gm], sr, "highpass", 240, order=2) * pulse_room
+        out_r[pre:pre + gm] += gv.butter_filt(gr[:gm], sr, "highpass", 240, order=2) * pulse_room
+    if impact_gain > 0:
+        imp = impact(sr, gain=impact_gain)
+        m = min(len(imp), total - ws)
+        out_l[ws:ws + m] += imp[:m]
+        out_r[ws:ws + m] += imp[:m]
+    st = np.stack([out_l, out_r], axis=1)
+    st = st / (np.abs(st).max() + 1e-9)
+    st = np.tanh(st * sub_tanh) / np.tanh(sub_tanh)
+    fo = min(len(st), int(sr * 0.22))
     st[-fo:] *= (np.linspace(1, 0, fo) ** 1.8)[:, None]
     fi = min(len(st), int(sr * 0.003))
     st[:fi] *= np.linspace(0, 1, fi)[:, None]
@@ -229,145 +269,90 @@ def finish(st, sr, core_len, tail_s, fade_s, peak=0.94):
 # ----------------------------------------------------------------------------
 # per-voice mastering chains
 # ----------------------------------------------------------------------------
+ANN_COMP = dict(thresh_db=-19.0, ratio=3.8, attack=0.002, release=0.09, makeup_db=5.0)
+
+
 def master_pompa(raw, sr):
-    x, sr = to_raw_sr(raw, sr)
-    x = trim_voiced(x, sr)
-    x = gv.trim_silence(x, sr)
+    x, sr = prep(raw, sr, pitch=0.96)
+    # bite EQ: chest, de-mud, sharp presence
+    x = gv.butter_filt(x, sr, "highpass", 140, order=2)
+    x = gv.shelf(x, sr, 210, 2.5, "low")
+    x = gv.peak_eq(x, sr, 340, -2.2, 1.0)
+    x = gv.peak_eq(x, sr, 820, 1.0, 0.9)
+    x = gv.peak_eq(x, sr, 1500, 2.0, 1.0)
+    x = gv.peak_eq(x, sr, 3000, 6.5, 0.9)
+    x = gv.peak_eq(x, sr, 4800, 3.5, 1.1)
+    x = gv.shelf(x, sr, 7500, 6.0, "high")
     x = x / (np.abs(x).max() + 1e-9)
-
-    # 1) slightly lower pitch, then a gentle falling glide -> drawn-out moan
-    x = gv.pitch_shift(x, 0.95)
-    x = pitch_glide(x, start=1.05, end=0.89, power=1.2)
-    fade_edges(x, sr, fi=0.006, fo=0.03)
-
-    # 2) breathy body: warm vowel + airy noise riding the envelope
-    body = gv.butter_filt(x, sr, "highpass", 130, order=2)
-    body = gv.shelf(body, sr, 200, 1.5, "low")
-    body = gv.peak_eq(body, sr, 290, 1.0, 0.8)
-    body = gv.peak_eq(body, sr, 640, -2.5, 0.9)
-    body = gv.peak_eq(body, sr, 1150, 2.5, 1.0)
-    body = gv.peak_eq(body, sr, 3300, 4.5, 1.0)
-    body = gv.shelf(body, sr, 6800, 7.0, "high")
-    body = body / (np.abs(body).max() + 1e-9)
-    breath = breath_layer(x, sr, seed=4, lo=900.0, hi=6500.0)
-    core = body + 0.36 * breath
-    core = np.tanh(core * 1.12) / np.tanh(1.12)
-    core = core / (np.abs(core).max() + 1e-9)
-
-    # 3) soft stereo plate — sultry, close, not arena-sized
-    st = stereo_stage(
-        core,
-        sr,
-        tail_s=0.36,
-        doubles=[(420, 0.012, 0.06, 0.28), (420, 0.019, 0.06, 0.72)],
-        echoes=[(0.115, 0.055, 2500.0), (0.23, 0.022, 1600.0)],
-        room=dict(length=0.62, decay=8.0, seed=7, lp=5200.0),
-        room_gain=0.065,
-    )
-
-    st = gv.compress(st, sr, thresh_db=-18.0, ratio=2.0, attack=0.005, release=0.13, knee_db=8.0, makeup_db=2.5)
-    st = st / (np.abs(st).max() + 1e-9)
-    st = np.tanh(st * 1.08) / np.tanh(1.08)
-    return finish(st, sr, len(core), tail_s=0.34, fade_s=0.22, peak=0.93), RAW_SR
+    x = sat(x, drive=2.4, bias=0.10)
+    x = gv.butter_filt(x, sr, "highpass", 140, order=2)
+    return build_callout(
+        x, sr, pulses=2, spacing=0.105, plen=0.080,
+        ramp=[0.64, 0.82], gap=0.030, tail_s=0.55,
+        room=dict(length=0.70, decay=6.5, seed=7, lp=5200.0), room_gain=0.055,
+        doubles=[(500, 0.013, 0.06, 0.25), (500, 0.020, 0.06, 0.75)],
+        echoes=[(0.11, 0.035, 3600.0), (0.22, 0.016, 2400.0)],
+        comp=ANN_COMP, impact_gain=0.07, pulse_room=0.020, seed_p=5,
+    ), RAW_SR
 
 
 def master_amonga(raw, sr):
-    x, sr = to_raw_sr(raw, sr)
-    x = trim_voiced(x, sr)
-    x = gv.trim_silence(x, sr)
+    x, sr = prep(raw, sr, pitch=1.08)
+    # bright announcer EQ: slim low end, strong presence, plenty of air
+    x = gv.butter_filt(x, sr, "highpass", 120, order=2)
+    x = gv.shelf(x, sr, 170, -1.5, "low")
+    x = gv.peak_eq(x, sr, 330, -2.5, 1.0)
+    x = gv.peak_eq(x, sr, 1200, 2.0, 0.9)
+    x = gv.peak_eq(x, sr, 2900, 7.5, 0.95)
+    x = gv.peak_eq(x, sr, 4500, 5.5, 1.1)
+    x = gv.peak_eq(x, sr, 6200, 3.0, 1.1)
+    x = gv.shelf(x, sr, 7200, 7.5, "high")
     x = x / (np.abs(x).max() + 1e-9)
-
-    # 1) lift pitch + formants: young, ringing, bright male call
-    x = gv.pitch_shift(x, 1.12)
-    fade_edges(x, sr, fi=0.003, fo=0.02)
-
-    # 2) bright announcer EQ — slim low end, strong presence, plenty of air
-    #    (kept mostly below 7 kHz so the clip stays clean instead of hissy)
-    body = gv.butter_filt(x, sr, "highpass", 140, order=2)
-    body = gv.shelf(body, sr, 170, -3.0, "low")
-    body = gv.peak_eq(body, sr, 330, -2.5, 1.0)
-    body = gv.peak_eq(body, sr, 1200, 2.0, 0.9)
-    body = gv.peak_eq(body, sr, 2900, 7.5, 0.95)
-    body = gv.peak_eq(body, sr, 4500, 5.5, 1.1)
-    body = gv.peak_eq(body, sr, 6200, 3.0, 1.1)
-    body = gv.shelf(body, sr, 7200, 8.0, "high")
-    body = body / (np.abs(body).max() + 1e-9)
-
-    # 3) saturated sheen for the same announcer grit as the roar, but bright
-    sheen = gv.butter_filt(body, sr, "highpass", 400, order=2)
-    sheen = np.tanh(sheen * 2.0)
-    sheen = gv.butter_filt(sheen, sr, "lowpass", 11000, order=2)
-    sheen = sheen / (np.abs(sheen).max() + 1e-9)
-    core = body + 0.12 * sheen
-    core = core / (np.abs(core).max() + 1e-9)
-
-    # 4) tight stereo slap + bright plate
-    st = stereo_stage(
-        core,
-        sr,
-        tail_s=0.30,
-        doubles=[(600, 0.008, 0.04, 0.25), (600, 0.013, 0.04, 0.75)],
-        echoes=[(0.08, 0.04, 6000.0), (0.16, 0.016, 4000.0)],
-        room=dict(length=0.58, decay=8.2, seed=31, lp=6800.0),
-        room_gain=0.045,
-    )
-
-    st = gv.compress(st, sr, thresh_db=-16.0, ratio=2.1, attack=0.005, release=0.12, knee_db=8.0, makeup_db=2.0)
-    st = st / (np.abs(st).max() + 1e-9)
-    st = np.tanh(st * 1.08) / np.tanh(1.08)
-    return finish(st, sr, len(core), tail_s=0.28, fade_s=0.16, peak=0.95), RAW_SR
+    x = sat(x, drive=2.2, bias=0.10)
+    x = gv.butter_filt(x, sr, "highpass", 120, order=2)
+    return build_callout(
+        x, sr, pulses=2, spacing=0.110, plen=0.076,
+        ramp=[0.64, 0.82], gap=0.032, tail_s=0.60,
+        room=dict(length=0.75, decay=6.2, seed=31, lp=6000.0), room_gain=0.050,
+        doubles=[(600, 0.010, 0.05, 0.25), (600, 0.016, 0.05, 0.75)],
+        echoes=[(0.10, 0.030, 5200.0), (0.20, 0.013, 3600.0)],
+        comp=ANN_COMP, impact_gain=0.11, pulse_room=0.020, seed_p=9,
+    ), RAW_SR
 
 
 def master_kongalala(raw, sr):
-    x, sr = to_raw_sr(raw, sr)
-    x = trim_voiced(x, sr)
-    x = gv.trim_silence(x, sr)
+    x, sr = prep(raw, sr, pitch=0.98)
+    # announcer EQ: warm chest, scooped mud, clear consonants
+    x = gv.butter_filt(x, sr, "highpass", 50, order=2)
+    x = gv.shelf(x, sr, 105, 3.0, "low")
+    x = gv.peak_eq(x, sr, 185, 1.5, 0.8)
+    x = gv.peak_eq(x, sr, 280, -2.8, 1.0)
+    x = gv.peak_eq(x, sr, 720, 1.5, 0.9)
+    x = gv.peak_eq(x, sr, 2900, 5.0, 1.0)
+    x = gv.peak_eq(x, sr, 4300, 2.5, 1.2)
+    x = gv.shelf(x, sr, 7000, 4.5, "high")
     x = x / (np.abs(x).max() + 1e-9)
-
-    # 1) light pitch drop: deeper than plain narration, well above the roar
-    x = gv.pitch_shift(x, 0.93)
-    fade_edges(x, sr, fi=0.004, fo=0.02)
-
-    # 2) announcer EQ — warm chest, scooped mud, clear consonants
-    body = gv.butter_filt(x, sr, "highpass", 50, order=2)
-    body = gv.shelf(body, sr, 110, 2.0, "low")
-    body = gv.peak_eq(body, sr, 185, 1.5, 0.8)
-    body = gv.peak_eq(body, sr, 280, -2.8, 1.0)
-    body = gv.peak_eq(body, sr, 720, 1.5, 0.9)
-    body = gv.peak_eq(body, sr, 2900, 4.5, 1.0)
-    body = gv.peak_eq(body, sr, 4300, 2.0, 1.2)
-    body = gv.shelf(body, sr, 7000, 3.5, "high")
-    body = body / (np.abs(body).max() + 1e-9)
-
-    # 3) light growl + chest layers (same family as the roar, gentler)
-    growl = gv.butter_filt(body, sr, "highpass", 190, order=2)
-    growl = np.tanh(growl * 1.6)
+    x = sat(x, drive=2.0, bias=0.10)
+    # growl + chest layers for extra weight
+    growl = gv.butter_filt(x, sr, "highpass", 190, order=2)
+    growl = np.tanh(growl * 2.4)
     growl = gv.butter_filt(growl, sr, "lowpass", 5500, order=2)
-    growl = gv.peak_eq(growl, sr, 1700, 1.5, 1.1)
     growl = growl / (np.abs(growl).max() + 1e-9)
-    chest = gv.butter_filt(body, sr, "lowpass", 150, order=4)
-    chest = np.tanh(chest * 1.8)
+    chest = gv.butter_filt(x, sr, "lowpass", 150, order=4)
+    chest = np.tanh(chest * 2.0)
     chest = gv.butter_filt(chest, sr, "lowpass", 170, order=4)
     chest = chest / (np.abs(chest).max() + 1e-9)
-    core = body + 0.07 * growl + 0.09 * chest
-    core = gv.shelf(core, sr, 95, 1.0, "low")
-    core = core / (np.abs(core).max() + 1e-9)
-
-    # 4) stereo field: solid mono core, light doubles, short arena tail
-    st = stereo_stage(
-        core,
-        sr,
-        tail_s=0.38,
-        doubles=[(450, 0.010, 0.07, 0.28), (450, 0.016, 0.07, 0.72)],
-        echoes=[(0.105, 0.05, 2700.0), (0.21, 0.02, 1800.0)],
-        room=dict(length=0.85, decay=6.5, seed=13, lp=4600.0),
-        room_gain=0.06,
-    )
-
-    st = gv.compress(st, sr, thresh_db=-18.0, ratio=2.2, attack=0.005, release=0.13, knee_db=8.0, makeup_db=3.0)
-    st = st / (np.abs(st).max() + 1e-9)
-    st = np.tanh(st * 1.12) / np.tanh(1.12)
-    return finish(st, sr, len(core), tail_s=0.34, fade_s=0.2, peak=0.95), RAW_SR
+    x = x + 0.11 * growl + 0.12 * chest
+    x = gv.butter_filt(x, sr, "highpass", 48, order=2)
+    x = x / (np.abs(x).max() + 1e-9)
+    return build_callout(
+        x, sr, pulses=2, spacing=0.120, plen=0.084,
+        ramp=[0.64, 0.82], gap=0.035, tail_s=0.70,
+        room=dict(length=0.80, decay=6.0, seed=13, lp=4400.0), room_gain=0.055,
+        doubles=[(450, 0.012, 0.07, 0.28), (450, 0.018, 0.07, 0.72)],
+        echoes=[(0.125, 0.040, 2800.0), (0.25, 0.017, 1900.0)],
+        comp=ANN_COMP, impact_gain=0.17, pulse_room=0.020, seed_p=17,
+    ), RAW_SR
 
 
 MASTERS = {
@@ -437,31 +422,31 @@ def analyze(x, sr, rel_rms=0.03, fmax=480.0):
 
 def check(m, win, final=False):
     """Compare a measurement to a gate. Returns (ok, short_reason)."""
-    if m["v"] < win["v_min"]:
-        return False, f"only {m['v']} voiced frames"
     if m["dur"] < win["dur"][0] or m["dur"] > win["dur"][1]:
         return False, f"dur {m['dur']:.2f}s"
-    if not (win["f0"][0] <= m["f0"] <= win["f0"][1]):
-        return False, f"f0 {m['f0']:.0f}Hz"
-    if m["vr"] < win["vr_min"]:
-        return False, f"voiced ratio {m['vr']:.2f}"
     if m["hi5"] > win["hi5_max"]:
         return False, f"hiss {m['hi5']:.3f}"
     if final:
         if not (win["cen"][0] <= m["cen"] <= win["cen"][1]):
             return False, f"centroid {m['cen']:.0f}Hz"
-    else:
-        if m["p90"] > win["p90_max"]:
-            return False, f"p90 {m['p90']:.0f}Hz"
-        if m["rough"] > win["rough_max"]:
-            return False, f"rough {m['rough']:.2f}"
-        if m["cen"] > win["cen_max"]:
-            return False, f"centroid {m['cen']:.0f}Hz"
+        return True, ""
+    if m["v"] < win["v_min"]:
+        return False, f"only {m['v']} voiced frames"
+    if not (win["f0"][0] <= m["f0"] <= win["f0"][1]):
+        return False, f"f0 {m['f0']:.0f}Hz"
+    if m["vr"] < win["vr_min"]:
+        return False, f"voiced ratio {m['vr']:.2f}"
+    if m["p90"] > win["p90_max"]:
+        return False, f"p90 {m['p90']:.0f}Hz"
+    if m["rough"] > win["rough_max"]:
+        return False, f"rough {m['rough']:.2f}"
+    if m["cen"] > win["cen_max"]:
+        return False, f"centroid {m['cen']:.0f}Hz"
     return True, ""
 
 
 def final_score(m, win):
-    return abs(m["f0"] - win["ideal_f0"]) + win["dur_w"] * abs(m["dur"] - win["ideal_dur"])
+    return abs(m["cen"] - win["ideal_cen"]) / 20.0 + win["dur_w"] * abs(m["dur"] - win["ideal_dur"])
 
 
 # ----------------------------------------------------------------------------
@@ -540,7 +525,7 @@ def get_mastered(name, master, max_good=3, max_requests=24):
             if fok:
                 print(
                     f"  [{name}] cache take accepted (raw f0~{m['f0']:.0f}Hz vr={m['vr']:.2f} rough={m['rough']:.2f}) -> "
-                    f"{fm['dur']:.2f}s f0~{fm['f0']:.0f}Hz cen={fm['cen']:.0f}Hz"
+                    f"{fm['dur']:.2f}s cen={fm['cen']:.0f}Hz"
                 )
                 return out, osr, "cache"
             print(f"  [{name}] cache take rejected after master: {fwhy}")
@@ -564,8 +549,8 @@ def get_mastered(name, master, max_good=3, max_requests=24):
         fm = analyze(out, osr, rel_rms=0.02)
         fok, fwhy = check(fm, fin_win, final=True)
         print(
-            f"      master -> {fm['dur']:.2f}s f0~{fm['f0']:.0f}Hz cen={fm['cen']:.0f}Hz "
-            f"voiced={fm['vr']:.2f}  {'OK' if fok else 'reject: ' + fwhy}"
+            f"      master -> {fm['dur']:.2f}s cen={fm['cen']:.0f}Hz  "
+            f"{'OK' if fok else 'reject: ' + fwhy}"
         )
         if fok:
             good.append((final_score(fm, fin_win), out, osr, fm, label))
@@ -605,7 +590,7 @@ def write_voice(name):
     m = analyze(out, sr, rel_rms=0.02)
     print(
         f"  wrote {path}  {len(out)/sr:.2f}s  active={act:.2f}s  peak={np.abs(out).max():.3f}  "
-        f"rms={rms:.3f}  f0~{m['f0']:.1f}Hz  cen={m['cen']:.0f}Hz  voicing={m['vr']:.2f}  "
+        f"rms={rms:.3f}  cen={m['cen']:.0f}Hz  hi5={m['hi5']:.3f}  "
         f"{os.path.getsize(path)} bytes  [{kind}]"
     )
 

@@ -85,23 +85,27 @@ MAT_SPECS = [
     ("SharkWhite", "shark_white_albedo.png", "shark_white_normal.png", "shark_white_rough.png", None, 0.0, 0.64),
     ("SharkDark", None, None, None, (0.052, 0.064, 0.102), 0.0, 0.56),
     ("MouthDark", None, None, None, (0.070, 0.016, 0.022), 0.0, 0.45),
-    ("Tooth", None, None, None, (0.82, 0.78, 0.68), 0.0, 0.30),
+    ("Tooth", None, None, None, (0.82, 0.79, 0.68), 0.0, 0.28),
+    ("Gum", None, None, None, (0.170, 0.036, 0.048), 0.0, 0.30),
     ("EyeDark", None, None, None, (0.006, 0.007, 0.010), 0.0, 0.11),
+    ("EyeIris", None, None, None, (0.030, 0.105, 0.230), 0.0, 0.07),
     ("EyeRim", None, None, None, (0.180, 0.205, 0.250), 0.0, 0.40),
     ("EyeGlint", None, None, None, (0.95, 0.97, 1.0), 0.0, 0.10),
+    ("Scar", None, None, None, (0.013, 0.020, 0.038), 0.0, 0.50),
+    ("Thread", None, None, None, (0.095, 0.060, 0.030), 0.0, 0.88),
     ("Hoodie", "hoodie_albedo.png", "hoodie_normal.png", "hoodie_rough.png", None, 0.0, 0.93),
-    ("HoodieRib", None, None, None, (0.026, 0.027, 0.031), 0.0, 0.93),
-    ("HoodieDark", None, None, None, (0.016, 0.017, 0.020), 0.0, 0.94),
-    ("Cord", None, None, None, (0.015, 0.015, 0.018), 0.0, 0.84),
-    ("Aglet", None, None, None, (0.040, 0.040, 0.046), 0.0, 0.45),
+    ("HoodieRib", None, None, None, (0.0042, 0.0044, 0.0052), 0.0, 0.93),
+    ("HoodieDark", None, None, None, (0.0016, 0.0017, 0.0021), 0.0, 0.94),
+    ("Cord", None, None, None, (0.0065, 0.0065, 0.0075), 0.0, 0.84),
+    ("Aglet", None, None, None, (0.135, 0.138, 0.152), 0.0, 0.36),
     ("Denim", "denim_albedo.png", "denim_normal.png", "denim_rough.png", None, 0.0, 0.93),
-    ("DenimDark", None, None, None, (0.020, 0.020, 0.024), 0.0, 0.92),
+    ("DenimDark", None, None, None, (0.0020, 0.0020, 0.0024), 0.0, 0.92),
     ("ShoeWhite", "shoeleather_albedo.png", "shoeleather_normal.png", "shoeleather_rough.png", None, 0.0, 0.55),
-    ("ShoeGrey", None, None, None, (0.30, 0.305, 0.315), 0.0, 0.70),
-    ("ShoeDark", None, None, None, (0.022, 0.023, 0.027), 0.0, 0.48),
-    ("Midsole", None, None, None, (0.640, 0.628, 0.598), 0.0, 0.68),
-    ("Rubber", None, None, None, (0.028, 0.028, 0.030), 0.0, 0.85),
-    ("Lace", None, None, None, (0.80, 0.785, 0.745), 0.0, 0.86),
+    ("ShoeGrey", None, None, None, (0.078, 0.082, 0.094), 0.0, 0.70),
+    ("ShoeDark", None, None, None, (0.016, 0.017, 0.020), 0.0, 0.48),
+    ("Midsole", None, None, None, (0.360, 0.342, 0.300), 0.0, 0.68),
+    ("Rubber", None, None, None, (0.020, 0.020, 0.022), 0.0, 0.85),
+    ("Lace", None, None, None, (0.560, 0.540, 0.490), 0.0, 0.86),
     ("Emblem", "emblem_print.png", None, None, None, 0.0, 0.86),
 ]
 
@@ -315,9 +319,9 @@ class Builder:
         uv_layer = mesh.uv_layers.new(name="UVMap")
         uv_scale = {
             "Emblem": 1.0,
-            "SharkBlue": 1.9, "SharkWhite": 1.9, "SharkDark": 2.0,
+            "SharkBlue": 1.9, "SharkWhite": 1.9, "SharkDark": 2.0, "Scar": 2.0,
             "Hoodie": 2.3, "HoodieRib": 2.3, "HoodieDark": 2.3, "Cord": 3.0, "Aglet": 3.0,
-            "Denim": 2.4, "DenimDark": 2.4,
+            "Denim": 2.4, "DenimDark": 2.4, "Thread": 3.0,
             "ShoeWhite": 3.2, "ShoeGrey": 3.2, "ShoeDark": 3.0, "Midsole": 2.2, "Rubber": 2.2, "Lace": 3.0,
         }
         verts = self.verts
@@ -523,6 +527,73 @@ def catmull(points, samples_per_seg=5):
             out.append(p)
     out.append(pts[-1])
     return out
+
+
+def sines(x, y=0.0, z=0.0, seed=0.0):
+    """Smooth deterministic pseudo-noise in roughly [-1, 1] from sines."""
+    return (
+        0.42 * math.sin(x * 1.0 + y * 0.73 + z * 0.61 + seed * 1.31)
+        + 0.28 * math.sin(x * 1.93 - y * 1.31 + z * 1.07 + seed * 2.17)
+        + 0.18 * math.sin(x * 3.17 + y * 2.29 - z * 1.79 + seed * 3.71)
+        + 0.12 * math.sin(x * 5.53 - y * 4.01 + z * 3.11 + seed * 5.03)
+    )
+
+
+def resample_catmull(points, count):
+    """Evenly-sample a Catmull-Rom spline through `points` at `count` stations."""
+    dense = catmull(points, 10)
+    if len(dense) == count:
+        return dense
+    out = []
+    n = len(dense) - 1
+    for i in range(count):
+        f = i / (count - 1) * n
+        k = min(n - 1, int(f))
+        t = f - k
+        out.append(dense[k].lerp(dense[k + 1], t))
+    return out
+
+
+def frame_ring(center, axis, normal_ref, rx, ry, n, exp=2.0, phase=0.0):
+    """Ring of n points around `center` perpendicular to `axis`.
+
+    Local u = normalize(normal_ref x axis), v = axis x u, so u x v = axis and
+    points run CCW when viewed from +axis; safe for Builder.add_loft.
+    """
+    c = Vector(center)
+    t = Vector(axis).normalized()
+    u = Vector(normal_ref).cross(t)
+    if u.length < 1e-6:
+        u = Vector((1, 0, 0)).cross(t)
+    u.normalize()
+    v = t.cross(u).normalized()
+    pts = []
+    for j in range(n):
+        a = j / n * math.tau + phase
+        sx, sy = super_xy(math.cos(a), math.sin(a), exp)
+        pts.append(c + u * (sx * rx) + v * (sy * ry))
+    return pts
+
+
+def trough_grid(b, rows, mat_fn, wfn, ref_fn, wrap=False):
+    """Multi-material shared-vertex quad grid with auto outward orientation.
+    wrap=True closes the last column back onto the first (full rings)."""
+    nr, nc = len(rows), len(rows[0])
+    idx = [[b.v(rows[r][c], wfn(rows[r][c], None)) for c in range(nc)] for r in range(nr)]
+    n_c = nc if wrap else nc - 1
+    for r in range(nr - 1):
+        for c in range(n_c):
+            c2 = (c + 1) % nc
+            name = mat_fn(r, c) if callable(mat_fn) else mat_fn
+            if name is None:
+                continue
+            pts = [rows[r][c], rows[r][c2], rows[r + 1][c2], rows[r + 1][c]]
+            ids = [idx[r][c], idx[r][c2], idx[r + 1][c2], idx[r + 1][c]]
+            cen = sum(pts, Vector()) / 4.0
+            if newell_normal(pts).dot(cen - ref_fn(cen)) < 0:
+                ids.reverse()
+            b.f(ids, name)
+    return idx
 
 
 # ----------------------------------------------------------------------------
