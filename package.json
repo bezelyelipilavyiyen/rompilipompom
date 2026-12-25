@@ -1,0 +1,28 @@
+{
+  "name": "rompilipompom",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ROMPILIPOMPOM — a cinematic 3D endless runner built with Three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "assets:voice": "python scripts/gen_voice.py",
+    "assets:combo": "python scripts/gen_combo_voices.py",
+    "assets:music": "python scripts/music/compose_music.py",
+    "assets:textures": "python scripts/gen_textures.py",
+    "assets:chartex": "python scripts/gen_char_textures.py",
+    "assets:character": "blender --background --python scripts/build_character.py",
+    "assets": "npm run assets:textures && npm run assets:chartex && npm run assets:voice && npm run assets:combo && npm run assets:music && npm run assets:character"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0c0a0b" />
+    <meta
+      name="description"
+      content="ROMPILIPOMPOM — a cinematic endless runner. Dash, slide and jump through a rain-slicked harbor city, grab gold and lucky star coins, and ignite the ROAR."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>ROMPILIPOMPOM — Endless Run</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <div id="app" data-screen="loading">
+      <canvas id="game-canvas" aria-label="ROMPILIPOMPOM game view"></canvas>
+
+      <!-- cheap CSS atmosphere layer on top of canvas (vignette, flashes, speed lines fallback) -->
+      <div id="fx-layer" aria-hidden="true">
+        <div id="fx-vignette"></div>
+        <div id="fx-hit"></div>
+        <div id="fx-flash"></div>
+      </div>
+
+      <!-- ============================== HUD ============================== -->
+      <div id="hud" class="hud is-hidden" aria-hidden="true">
+        <div class="hud-top">
+          <div class="hud-block hud-left">
+            <div class="hud-cap">SCORE</div>
+            <div class="hud-score" id="hud-score">0</div>
+            <div class="hud-dist"><span id="hud-distance">0</span><small>M</small></div>
+          </div>
+
+          <div class="hud-block hud-center">
+            <div
+              class="boost-meter"
+              id="boost-meter"
+              role="meter"
+              aria-label="Roar charge"
+              aria-valuemin="0"
+              aria-valuemax="10"
+              aria-valuenow="0"
+            >
+              <div class="boost-pips" id="boost-pips" aria-hidden="true"></div>
+              <div class="boost-meta">
+                <span class="boost-word" id="boost-meter-text">ROAR</span>
+                <span class="boost-count" id="boost-meter-count">0/10</span>
+              </div>
+              <div class="boost-timer" aria-hidden="true"><i id="boost-timer-fill"></i></div>
+            </div>
+          </div>
+
+          <div class="hud-block hud-right">
+            <div class="coin-pill" aria-label="Coins collected">
+              <span class="coin-icon" aria-hidden="true"></span>
+              <span id="hud-coins">0</span>
+            </div>
+            <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+                <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- coin combo readout (3+ coins in a row; tiers at 15 / 30 / 60) -->
+        <div class="combo-readout" id="combo-readout" data-tier="0" aria-hidden="true">
+          <span class="combo-label" id="combo-label">COMBO</span>
+          <span class="combo-count" id="combo-count">×0</span>
+        </div>
+
+        <!-- signature boost banner -->
+        <div class="boost-banner" id="boost-banner" aria-hidden="true">
+          <div class="bb-ring"></div>
+          <div class="bb-inner">
+            <div class="bb-text" data-text="ROMPILIPOMPOM!">ROMPILIPOMPOM!</div>
+            <div class="bb-sub">SPEED ×1.5 · ALL LANES</div>
+          </div>
+        </div>
+
+        <div class="coin-pop-layer" id="coin-pop-layer" aria-hidden="true"></div>
+
+        <!-- touch controls (shown by JS when touch UI is active) -->
+        <div class="touch-controls" id="touch-controls" aria-hidden="true">
+          <div class="tc-pad tc-left">
+            <button class="tc-btn" type="button" data-action="left" aria-label="Move left">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+                <path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="tc-btn" type="button" data-action="right" aria-label="Move right">
+              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+                <path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="tc-pad tc-right">
+            <button class="tc-btn tc-slide" type="button" data-action="slide" aria-label="Slide">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M12 4 L12 20 M5 13 L12 20 L19 13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            <button class="tc-btn tc-jump" type="button" data-action="jump" aria-label="Jump">
+              <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                <path d="M12 20 L12 4 M5 11 L12 4 L19 11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================ LOADING ============================ -->
+      <section id="screen-loading" class="screen loading-screen" aria-label="Loading">
+        <div class="loading-inner">
+          <div class="loading-kicker">THE HARBOR IS WAITING</div>
+          <h1 class="loading-logo">ROMPILIPOMPOM</h1>
+          <div class="loading-bar"><i id="loading-fill"></i></div>
+          <div class="loading-row">
+            <span id="loading-text">Warming up the neon…</span>
+            <span id="loading-pct">0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== MENU ============================= -->
+      <section id="screen-menu" class="screen menu-screen is-hidden" aria-label="Main menu">
+        <div class="menu-scrim" aria-hidden="true"></div>
+        <div class="menu-wrap">
+          <header class="menu-head">
+            <div class="menu-kicker">
+              <span class="k-line"></span>
+              <span>ENDLESS RUN · HARBOR CITY · NIGHT</span>
+            </div>
+            <h1 class="logo" aria-label="ROMPILIPOMPOM">
+              <span class="logo-top">ROMPILI</span><span class="logo-bottom">POMPOM<i>!</i></span>
+            </h1>
+            <p class="tagline">
+              The city never stops. Neither does he. <em>Run, slide, grab coins — and let the roar out.</em>
+            </p>
+          </header>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary btn-play" type="button">
+              <span class="btn-play-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 4.5 L20 12 L7 19.5 Z" fill="currentColor"/></svg>
+              </span>
+              <span class="btn-play-text">
+                <strong>PLAY</strong>
+                <small>RUN, ROMPI!</small>
+              </span>
+            </button>
+            <div class="menu-actions-row">
+              <button id="btn-settings" class="btn btn-ghost" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L15 3.5h-4l-.3 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5a3.5 3.5 0 1 1-3.5-3.5 3.5 3.5 0 0 1 3.5 3.5Z" transform="translate(-1 -1)"/></svg>
+                SETTINGS
+              </button>
+              <button id="btn-mute" class="btn btn-ghost" type="button" aria-pressed="false">
+                <span class="ico-sound" aria-hidden="true"></span>
+                <span id="btn-mute-text">SOUND ON</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="menu-stats" role="group" aria-label="Career stats">
+            <div class="stat-card stat-best">
+              <div class="stat-cap">BEST SCORE</div>
+              <div class="stat-val" id="stat-highscore">0</div>
+              <div class="stat-foot" id="stat-bestdist">0 m best run</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-cap">COINS</div>
+              <div class="stat-val" id="stat-coins">0</div>
+              <div class="stat-foot">lifetime haul</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-cap">BEST DISTANCE</div>
+              <div class="stat-val"><span id="stat-distance">0</span><small>M</small></div>
+              <div class="stat-foot">through the harbor</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-cap">RUNS</div>
+              <div class="stat-val" id="stat-runs">0</div>
+              <div class="stat-foot">and counting</div>
+            </div>
+          </div>
+
+          <footer class="menu-foot">
+            <div class="key-hints" aria-label="Controls">
+              <span class="hint"><kbd>A</kbd><kbd>D</kbd> / <kbd>◀</kbd><kbd>▶</kbd> lane</span>
+              <span class="hint"><kbd>W</kbd> / <kbd>Space</kbd> jump</span>
+              <span class="hint"><kbd>S</kbd> slide</span>
+              <span class="hint hint-touch">Swipe anywhere to dodge</span>
+            </div>
+            <div class="menu-credit">10 lucky stars ignite the roar.</div>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ============================== PAUSE ============================ -->
+      <section id="screen-pause" class="modal-layer is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="modal-card modal-pause">
+          <div class="modal-cap">TAKE A BREATH</div>
+          <h2 class="modal-title" id="pause-title">PAUSED</h2>
+          <p class="modal-sub">Catch your breath. The harbor waits.</p>
+          <div class="modal-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button"><strong>RESUME</strong></button>
+            <button id="btn-pause-restart" class="btn btn-ghost" type="button">RESTART RUN</button>
+            <button id="btn-pause-settings" class="btn btn-ghost" type="button">SETTINGS</button>
+            <button id="btn-pause-quit" class="btn btn-ghost btn-danger" type="button">QUIT TO MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================= SETTINGS ========================== -->
+      <section id="screen-settings" class="modal-layer is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="modal-card modal-settings">
+          <button id="btn-settings-close" class="modal-close" type="button" aria-label="Close settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+          </button>
+          <div class="modal-cap">OPTIONS</div>
+          <h2 class="modal-title" id="settings-title">SETTINGS</h2>
+
+          <div class="set-group">
+            <div class="set-label">Graphics quality</div>
+            <div class="segmented" id="seg-quality" role="radiogroup" aria-label="Graphics quality">
+              <button type="button" data-q="auto" role="radio" aria-checked="true">AUTO</button>
+              <button type="button" data-q="low" role="radio" aria-checked="false">LOW</button>
+              <button type="button" data-q="medium" role="radio" aria-checked="false">MEDIUM</button>
+              <button type="button" data-q="high" role="radio" aria-checked="false">HIGH</button>
+              <button type="button" data-q="ultra" role="radio" aria-checked="false">ULTRA</button>
+            </div>
+            <div class="set-note" id="quality-note">Auto picks the best preset for this device and adapts live to keep the run smooth.</div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-label">Sound</div>
+            <div class="slider-row">
+              <label for="vol-master">Master</label>
+              <input id="vol-master" type="range" min="0" max="100" step="1" value="85" />
+              <output id="vol-master-out" for="vol-master">85%</output>
+            </div>
+            <div class="slider-row">
+              <label for="vol-music">Music</label>
+              <input id="vol-music" type="range" min="0" max="100" step="1" value="62" />
+              <output id="vol-music-out" for="vol-music">62%</output>
+            </div>
+            <div class="slider-row">
+              <label for="vol-sfx">Effects</label>
+              <input id="vol-sfx" type="range" min="0" max="100" step="1" value="88" />
+              <output id="vol-sfx-out" for="vol-sfx">88%</output>
+            </div>
+            <div class="toggle-row">
+              <span class="set-label set-label-inline">Mute everything</span>
+              <button id="tgl-mute" class="switch" type="button" role="switch" aria-checked="false"><i></i></button>
+            </div>
+          </div>
+
+          <div class="set-group">
+            <div class="set-label">Feel &amp; controls</div>
+            <div class="toggle-row">
+              <span class="set-label set-label-inline">Camera shake</span>
+              <button id="tgl-shake" class="switch" type="button" role="switch" aria-checked="true"><i></i></button>
+            </div>
+            <div class="toggle-row">
+              <span class="set-label set-label-inline">On-screen touch buttons</span>
+              <button id="tgl-touch" class="switch" type="button" role="switch" aria-checked="true"><i></i></button>
+            </div>
+            <div class="set-note">Touch buttons only appear when playing on a touch device. Swiping always works.</div>
+          </div>
+
+          <div class="set-group set-group-last">
+            <button id="btn-reset-progress" class="btn btn-ghost btn-danger btn-small" type="button">RESET PROGRESS</button>
+            <div class="set-note" id="reset-note">Clears your best score, coins and best distance.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================= GAME OVER ========================= -->
+      <section id="screen-gameover" class="modal-layer is-hidden" role="dialog" aria-modal="true" aria-labelledby="go-title">
+        <div class="modal-card modal-gameover">
+          <div class="go-stripe" aria-hidden="true"></div>
+          <div class="go-badge-new" id="go-new-best" aria-hidden="true">NEW RECORD</div>
+          <div class="modal-cap" id="go-cap">RUN OVER</div>
+          <h2 class="modal-title go-title" id="go-title">WIPED OUT!</h2>
+          <div class="go-stats">
+            <div class="go-stat go-stat-main">
+              <div class="go-cap">SCORE</div>
+              <div class="go-val" id="go-score">0</div>
+            </div>
+            <div class="go-stat">
+              <div class="go-cap">DISTANCE</div>
+              <div class="go-val"><span id="go-distance">0</span><small>M</small></div>
+            </div>
+            <div class="go-stat">
+              <div class="go-cap">COINS</div>
+              <div class="go-val" id="go-coins">0</div>
+            </div>
+            <div class="go-stat">
+              <div class="go-cap" id="go-best-cap">BEST SCORE</div>
+              <div class="go-val" id="go-best">0</div>
+            </div>
+          </div>
+          <div class="go-again" id="go-again-note"></div>
+          <div class="modal-actions go-actions">
+            <button id="btn-restart" class="btn btn-primary btn-play" type="button">
+              <span class="btn-play-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24"><path d="M7 4.5 L20 12 L7 19.5 Z" fill="currentColor"/></svg>
+              </span>
+              <span class="btn-play-text"><strong>RUN AGAIN</strong><small>ONE MORE</small></span>
+            </button>
+            <button id="btn-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="rotate-hint" class="rotate-hint" aria-hidden="true">Turn your phone sideways for a wider view</div>
+    </div>
+
+    <noscript>
+      <div class="noscript">ROMPILIPOMPOM needs JavaScript and WebGL to run.</div>
+    </noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
