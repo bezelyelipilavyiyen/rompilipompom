@@ -26,6 +26,8 @@ export class UI {
     this._bannerTimer = 0;
     this._toastTimer = 0;
     this._hitTimer = 0;
+    this._closeCallTimer = 0;
+    this._districtBannerTimer = 0;
     this._resetArmed = false;
     this._resetTimer = 0;
     this._noteDefault = '';
@@ -104,6 +106,14 @@ export class UI {
       comboCount: $('combo-count'),
       coinLayer: $('coin-pop-layer'),
       btnPause: $('btn-pause'),
+      districtPill: $('district-pill'),
+      districtName: $('district-name'),
+      closeCall: $('close-call'),
+      closeCallAmount: $('close-call-amount'),
+      closeCallSub: $('close-call-sub'),
+      districtBanner: $('district-banner'),
+      districtBannerName: $('district-banner-name'),
+      districtBannerSub: $('district-banner-sub'),
       // fx
       fxFlash: $('fx-flash'),
       fxHit: $('fx-hit'),
@@ -409,6 +419,9 @@ export class UI {
     if (this.el.fxHit) this.el.fxHit.classList.remove('is-on');
     if (this.el.coinLayer) this.el.coinLayer.textContent = '';
     if (this.el.boostBanner) this.el.boostBanner.classList.remove('is-on');
+    if (this.el.districtPill) this.el.districtPill.classList.remove('is-pulse');
+    this.clearCloseCall();
+    this.hideDistrictBanner();
     this.clearCombo();
   }
 
@@ -549,6 +562,75 @@ export class UI {
     if (!root) return;
     root.classList.remove('is-on', 'is-pop');
     root.setAttribute('aria-hidden', 'true');
+  }
+
+  /**
+   * District pill under the HUD distance. `pulse` replays a short pop when the
+   * runner crosses into a new district.
+   */
+  setDistrict(id, name, accent, pulse = false) {
+    const pill = this.el.districtPill;
+    if (pill) {
+      if (id) pill.dataset.district = id;
+      if (accent) pill.style.setProperty('--d-accent', accent);
+      if (pulse) {
+        pill.classList.remove('is-pulse');
+        void pill.offsetWidth;
+        pill.classList.add('is-pulse');
+      }
+    }
+    if (this.el.districtName && name && this.el.districtName.textContent !== name) {
+      this.el.districtName.textContent = name;
+    }
+  }
+
+  /** Gold "CLOSE CALL" graze pop with the coin bonus badge. */
+  closeCallPop(amount, comboCount = 1, tierUp = false) {
+    const el = this.el.closeCall;
+    if (!el) return;
+    if (this.el.closeCallAmount) this.el.closeCallAmount.textContent = `+${formatInt(amount)}`;
+    if (this.el.closeCallSub) {
+      this.el.closeCallSub.textContent = tierUp
+        ? `GRAZE BONUS · COMBO TIER UP ×${formatInt(comboCount)}`
+        : `GRAZE BONUS · COMBO +1`;
+    }
+    el.classList.remove('is-on');
+    void el.offsetWidth;
+    el.classList.add('is-on');
+    el.setAttribute('aria-hidden', 'false');
+    clearTimeout(this._closeCallTimer);
+    this._closeCallTimer = setTimeout(() => this.clearCloseCall(), 1220);
+  }
+
+  clearCloseCall() {
+    const el = this.el.closeCall;
+    clearTimeout(this._closeCallTimer);
+    if (!el) return;
+    el.classList.remove('is-on');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  /** "NOW ENTERING" banner when a district rolls over. */
+  showDistrictBanner(name, sub, accent) {
+    const el = this.el.districtBanner;
+    if (!el) return;
+    if (accent) el.style.setProperty('--d-accent', accent);
+    if (this.el.districtBannerName && name) this.el.districtBannerName.textContent = name;
+    if (this.el.districtBannerSub && sub !== undefined) this.el.districtBannerSub.textContent = sub;
+    el.classList.remove('is-on');
+    void el.offsetWidth;
+    el.classList.add('is-on');
+    el.setAttribute('aria-hidden', 'false');
+    clearTimeout(this._districtBannerTimer);
+    this._districtBannerTimer = setTimeout(() => this.hideDistrictBanner(), 2640);
+  }
+
+  hideDistrictBanner() {
+    const el = this.el.districtBanner;
+    clearTimeout(this._districtBannerTimer);
+    if (!el) return;
+    el.classList.remove('is-on');
+    el.setAttribute('aria-hidden', 'true');
   }
 
   setFlash(v) {

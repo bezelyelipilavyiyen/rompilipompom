@@ -284,22 +284,134 @@ export class Particles {
   }
 
   footsteps(x, z, alternate = 1) {
-    // tiny wet-asphalt splash puffs
+    // Wet-street stomp: low puddle splash ring (cool droplets + warm mist + a
+    // soft reflection glint) kicked up under each sneaker.
+    const f = Math.max(0.35, this.factor);
     const side = alternate ? 0.16 : -0.16;
-    for (let i = 0; i < Math.ceil(3 * Math.max(0.35, this.factor)); i++) {
+    const fx = x + side;
+    for (let i = 0; i < Math.ceil(3 * f); i++) {
       this.smoke.spawn({
-        x: x + side + rand(-0.12, 0.12),
+        x: fx + rand(-0.14, 0.14),
         y: 0.04,
         z: z + rand(-0.2, 0.2),
-        vx: rand(-0.7, 0.7),
-        vy: rand(0.3, 0.9),
-        vz: rand(0.6, 1.8),
-        life: rand(0.18, 0.32),
-        size0: 0.18, size1: 0.55,
-        r: 0.5, g: 0.44, b: 0.38,
-        a: 0.22,
-        gravity: 1.5,
+        vx: rand(-0.9, 0.9),
+        vy: rand(0.35, 1.0),
+        vz: rand(0.8, 2.0),
+        life: rand(0.2, 0.36),
+        size0: 0.16, size1: 0.58,
+        r: 0.46, g: 0.42, b: 0.4,
+        a: 0.2,
+        gravity: 1.2,
         drag: 3,
+      });
+    }
+    const drops = Math.ceil(5 * f);
+    for (let i = 0; i < drops; i++) {
+      const a = rand(-0.6, 0.6) * Math.PI + (alternate ? -0.2 : 0.2);
+      const sp = rand(1.4, 3.2);
+      this.sparks.spawn({
+        x: fx + rand(-0.1, 0.1),
+        y: 0.05,
+        z: z + rand(-0.12, 0.12),
+        vx: Math.cos(a) * sp,
+        vy: rand(1.0, 2.6),
+        vz: Math.sin(a) * sp * 0.5 + rand(1.0, 2.4),
+        life: rand(0.2, 0.36),
+        size0: rand(0.07, 0.15),
+        size1: 0.02,
+        r: 0.9, g: 1.5, b: 2.0,
+        a: 0.85,
+        gravity: 11,
+        drag: 0.8,
+        scroll: 1.0,
+      });
+    }
+    // flat splash glint skimming the wet asphalt
+    this.sparks.spawn({
+      x: fx,
+      y: 0.03,
+      z: z - 0.05,
+      vx: 0,
+      vy: 0.15,
+      vz: 0.6,
+      life: 0.2,
+      size0: 0.42, size1: 0.9,
+      r: 0.5, g: 0.7, b: 0.9,
+      a: 0.32,
+      gravity: 0,
+      drag: 2,
+      fadePow: 2,
+      scroll: 1,
+    });
+  }
+
+  /** Soft steam venting off the runner's shoulders during the roar. */
+  steamPuff(x, y, z, dt, strength = 1) {
+    this._steamAcc = (this._steamAcc || 0) + dt * 24 * strength * Math.max(0.35, this.factor);
+    while (this._steamAcc >= 1) {
+      this._steamAcc -= 1;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.smoke.spawn({
+        x: x + side * rand(0.25, 0.62),
+        y: y + rand(0.55, 1.35),
+        z: z + rand(-0.25, 0.25),
+        vx: side * rand(0.3, 1.0),
+        vy: rand(0.9, 2.1),
+        vz: rand(0.4, 1.4),
+        life: rand(0.55, 1.05),
+        size0: rand(0.22, 0.4),
+        size1: rand(0.9, 1.7),
+        r: 0.86, g: 0.78, b: 0.7,
+        a: 0.2,
+        gravity: -0.9,
+        drag: 1.4,
+        fadePow: 1.4,
+        fadeIn: 0.18,
+      });
+    }
+  }
+
+  /** Hard-landing skid: asphalt chunks + wet sheen fanning out to both sides. */
+  skidSpray(x, z, intensity = 1) {
+    const f = Math.max(0.35, this.factor);
+    const k = Math.min(2.2, Math.max(0, intensity));
+    const ns = Math.round(12 * k * f);
+    for (let i = 0; i < ns; i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.sparks.spawn({
+        x: x + side * rand(0.1, 0.3),
+        y: 0.06,
+        z: z + rand(-0.3, 0.3),
+        vx: side * rand(2.5, 7.5) * k,
+        vy: rand(0.8, 3.0) * k,
+        vz: rand(1.5, 5.5),
+        life: rand(0.25, 0.5),
+        size0: rand(0.14, 0.3),
+        size1: 0.03,
+        r: 2.8, g: 1.55, b: 0.55,
+        a: 1.0,
+        gravity: 12,
+        drag: 1.0,
+        scroll: 1.0,
+      });
+    }
+    for (let i = 0; i < Math.round(8 * k * f); i++) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.smoke.spawn({
+        x: x + side * rand(0.2, 0.5),
+        y: 0.12 + rand(0, 0.15),
+        z: z + rand(-0.25, 0.25),
+        vx: side * rand(1.4, 3.8) * k,
+        vy: rand(0.35, 1.3),
+        vz: rand(0.8, 2.6),
+        life: rand(0.4, 0.75),
+        size0: rand(0.4, 0.7),
+        size1: rand(1.2, 2.2),
+        r: 0.42, g: 0.4, b: 0.42,
+        a: 0.24,
+        gravity: 0.4,
+        drag: 2.2,
+        scroll: 1.0,
       });
     }
   }

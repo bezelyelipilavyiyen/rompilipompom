@@ -143,6 +143,11 @@ export class Environment {
     this.haze = haze;
 
     this.clouds = [];
+    this._cloudBaseOp = [];
+    this.mood = null;
+    this.boost = 0;
+    this._hazeOp = 0.2;
+    this._rainOp = 0.2;
     const cloudDefs = [
       [-190, 64, -420, 300, 44, 0.28, 0xffa26a],
       [90, 82, -460, 360, 52, 0.24, 0xff9d70],
@@ -167,6 +172,7 @@ export class Environment {
       s.userData.baseX = x;
       scene.add(s);
       this.clouds.push(s);
+      this._cloudBaseOp.push(op);
     }
 
     // ---------------- Rain streaks ----------------
@@ -229,6 +235,55 @@ export class Environment {
     arr[o + 5] = z + 0.12 * len;
   }
 
+  /**
+   * Blend the whole atmosphere between two district palettes (see districts.js).
+   * @param {object} a palette for t=0
+   * @param {object} b palette for t=1
+   * @param {number} t 0..1
+   */
+  setMood(a, b, t) {
+    this.mood = { a, b, t };
+    const q = this.q;
+    const fog = this.scene.fog;
+    const L = (x, y) => x + (y - x) * t;
+    fog.color.lerpColors(a.fogC, b.fogC, t);
+    fog.near = q.fogNear * L(a.fogNearMul, b.fogNearMul);
+    fog.far = q.fogFar * L(a.fogFarMul, b.fogFarMul);
+    this.scene.background.lerpColors(a.bgC, b.bgC, t);
+    this.scene.environmentIntensity = q.envIntensity * L(a.envMul, b.envMul);
+    const u = this.sky.material.uniforms;
+    u.rayleigh.value = L(a.sky.rayleigh, b.sky.rayleigh);
+    u.mieCoefficient.value = L(a.sky.mie, b.sky.mie);
+    u.mieDirectionalG.value = L(a.sky.g, b.sky.g);
+    u.uSkyExposure.value = L(a.sky.exp, b.sky.exp);
+    u.cloudCoverage.value = L(a.sky.cover, b.sky.cover);
+    u.cloudDensity.value = L(a.sky.density, b.sky.density);
+    u.cloudElevation.value = L(a.sky.elev, b.sky.elev);
+    this.sun.color.lerpColors(a.sunC, b.sunC, t);
+    this.sun.intensity = L(a.sunI, b.sunI);
+    this.hemi.color.lerpColors(a.hemiSkyC, b.hemiSkyC, t);
+    this.hemi.groundColor.lerpColors(a.hemiGroundC, b.hemiGroundC, t);
+    this.hemi.intensity = L(a.hemiI, b.hemiI);
+    this.fill.color.lerpColors(a.fillC, b.fillC, t);
+    this.fill.intensity = L(a.fillI, b.fillI);
+    this.haze.material.color.lerpColors(a.hazeC, b.hazeC, t);
+    this._hazeOp = L(a.hazeOp, b.hazeOp);
+    const covK = L(a.sky.cover, b.sky.cover) / 0.46;
+    for (let i = 0; i < this.clouds.length; i++) {
+      const c = this.clouds[i];
+      c.material.color.lerpColors(a.cloudC[i], b.cloudC[i], t);
+      c.material.opacity = this._cloudBaseOp[i] * covK;
+    }
+    this.water.material.color.lerpColors(a.waterC, b.waterC, t);
+    this._rainOp = L(a.rainOp, b.rainOp);
+    if (this.rain) this.rain.material.color.lerpColors(a.rainC, b.rainC, t);
+  }
+
+  /** Boost envelope 0..1 — brightens and thickens the rain streaks. */
+  setBoost(k) {
+    this.boost = Math.max(0, Math.min(1, k || 0));
+  }
+
   _applyQualityToLights() {
     const q = this.q;
     const sun = this.sun;
@@ -248,13 +303,17 @@ export class Environment {
     this.scene.environmentIntensity = q.envIntensity;
     this.scene.fog.near = q.fogNear;
     this.scene.fog.far = q.fogFar;
+    if (this.mood) this.setMood(this.mood.a, this.mood.b, this.mood.t);
   }
 
   applyQuality(qualityKey) {
     this.qualityKey = qualityKey;
     this.q = QUALITY_PRESETS[qualityKey];
     this._applyQualityToLights();
-    if (this.q.rain !== this.rainCount) this._buildRain(this.q.rain);
+    if (this.q.rain !== this.rainCount) {
+      this._buildRain(this.q.rain);
+      if (this.mood) this.setMood(this.mood.a, this.mood.b, this.mood.t);
+    }
   }
 
   update(dt, travel, time, speed) {
@@ -269,10 +328,10 @@ export class Environment {
       if (c.userData.baseX > 420) c.userData.baseX = -420;
       c.position.x = c.userData.baseX;
     }
-    // sun haze shimmer
+    // sun haze shimmer (district-controlled base opacity)
     if (this.haze) {
-      const k = 0.2 + 0.035 * Math.sin(time * 0.7);
-      this.haze.material.opacity = k;
+      const k = this._hazeOp + 0.035 * Math.sin(time * 0.7);
+      this.haze.material.opacity = k + this.boost * 0.08;
     }
     this.sky.material.uniforms.time.value = time;
     // rain
@@ -284,10 +343,13 @@ export class Environment {
       const n = this.rainCount;
       const move = travel + speed * dt * 0.25;
       const wind = dt * 2.2;
+      // boost thickens the streaks and speeds up the fall
+      const fallK = 1 + this.boost * 0.85;
+      rain.material.opacity = Math.min(0.82, this._rainOp + this.boost * 0.34);
       for (let i = 0; i < n; i++) {
         const o = i * 4;
         drops[o] -= wind;
-        drops[o + 1] -= drops[o + 3] * dt;
+        drops[o + 1] -= drops[o + 3] * dt * fallK;
         drops[o + 2] += move * 0.92;
         if (drops[o + 1] < 0) {
           drops[o + 1] += B.y;

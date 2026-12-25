@@ -53,6 +53,8 @@ import { Extras } from './game/extras.js';
 import { ComboSystem } from './game/combo.js';
 import { Director } from './game/director.js';
 import { CameraRig } from './game/cameraRig.js';
+import { Showcase } from './game/showcase.js';
+import { Districts } from './game/districts.js';
 
 import {
   createRenderer,
@@ -229,6 +231,8 @@ async function boot() {
   const combo = new ComboSystem();
   const extras = new Extras({ scene, audio, storage });
   const director = new Director(obstacles, collectibles);
+  const showcase = new Showcase(scene, fx, player, canvas);
+  const districts = new Districts(environment, M);
 
   const q0 = QUALITY_PRESETS[currentQuality];
   const pr0 = computePixelRatio(currentQuality, cssW(), cssH());
@@ -259,6 +263,8 @@ async function boot() {
     track.applyQuality(key);
     particles.setQuality(q.particles, pr);
     post.applyQuality(key, w, h, pr);
+    // applyQuality resets fog/light baselines — re-stamp the active district palette
+    districts.update(0, score.distance);
   }
 
   function setQualitySetting(setting) {
@@ -383,21 +389,39 @@ async function boot() {
         extras.track('jump');
         particles.jumpPuff(player.x, 0.05);
         break;
-      case 'slide':
+      case 'slide': {
         audio.slide();
         extras.track('slide');
         particles.landDust(player.x, 0.02, 0.05, 0.55);
+        const skid = typeof data === 'number' ? data : 0;
+        if (skid > 0) {
+          particles.skidSpray(player.x, 0.2, clamp(0.35 + skid * 0.08, 0.35, 1.2));
+          cameraRig.addShake(0.07);
+        }
         break;
+      }
       case 'slideTick': {
         const sp = state.speed || START_SPEED;
         particles.slideSpray(player.x, 0.25, data || 0, clamp(sp / 26, 0.55, 1.7));
         break;
       }
-      case 'land':
+      case 'land': {
+        const impact = typeof data === 'number' ? data : 0;
         audio.land();
         particles.landDust(player.x, 0, 0, 1);
-        cameraRig.addShake(0.09);
+        if (impact > 7) particles.skidSpray(player.x, 0.14, clamp(impact / 20, 0.35, 1.5));
+        cameraRig.addShake(impact > 13 ? 0.15 : 0.09);
         break;
+      }
+      case 'skid': {
+        // hard fast-fall touchdown: wet asphalt sprays out to both sides
+        const impact = typeof data === 'number' ? data : 16;
+        particles.skidSpray(player.x, 0.14, clamp(impact / 20, 0.5, 1.8));
+        const sp = state.speed || START_SPEED;
+        particles.slideSpray(player.x, 0.25, 0.05, clamp(sp / 24, 0.6, 1.5));
+        cameraRig.addShake(0.12);
+        break;
+      }
       default:
         break;
     }
@@ -536,6 +560,12 @@ async function boot() {
     combo.reset();
     director.reset();
 
+    showcase.setActive(false);
+    districts.reset();
+    environment.setBoost(0);
+    const d0 = districts.shown;
+    ui.setDistrict(d0.id, d0.name, d0.accent, false);
+
     player.reset();
     cameraRig.setMode('chase', true);
 
@@ -576,6 +606,11 @@ async function boot() {
     director.reset();
 
     player.setAttract();
+    showcase.setActive(true);
+    districts.reset();
+    environment.setBoost(0);
+    const d0 = districts.shown;
+    ui.setDistrict(d0.id, d0.name, d0.accent, false);
     cameraRig.setMode('attract', true);
 
     state.phase = 'menu';
@@ -733,9 +768,11 @@ async function boot() {
       const travel = MENU_DRIFT * dt;
       speed = MENU_DRIFT;
       player.update(dt, START_SPEED, false, null);
+      showcase.update(dt, time);
       boost.update(dt, time, player, null);
       ground.update(dt, travel);
       track.update(dt, travel, time);
+      environment.setBoost(0);
       environment.update(dt, travel, time, MENU_DRIFT);
       particles.update(dt, travel, 0.35);
       cameraRig.update(dt, time, { player, speed: MENU_DRIFT, boostEnv: 0, deathT: 0 });
@@ -749,6 +786,15 @@ async function boot() {
       score.addDistance(travel, 1 + 0.35 * boost.env);
       director.update(score.distance, baseSpeed, difficultyAtDistance(score.distance));
 
+      // district progression: palette/mood blend every 850 m
+      const dInfo = districts.update(dt, score.distance);
+      if (dInfo.entered) {
+        const d = dInfo.entered;
+        ui.setDistrict(d.id, d.name, d.accent, true);
+        ui.showDistrictBanner(d.name, d.sub, d.accent);
+        state.flash = Math.max(state.flash, 0.1);
+      }
+
       ground.update(dt, travel);
       track.update(dt, travel, time);
       environment.update(dt, travel, time, speed);
@@ -758,22 +804,40 @@ async function boot() {
 
       // obstacles always end the run — the roar gives speed and the coin magnet, not armor
       extras.update(dt, travel, player);
-      if (extras.nearMiss(obstacles.active, player)) {
-        score.coins += 2;
-        if (combo.active) combo.timer = 2;
-        cameraRig.addShake(0.2);
-        state.flash = Math.max(state.flash, 0.12);
-      }
       const hits = checkObstacleHits(player.getBox(), obstacles.active);
       if (hits.length) triggerDeath(hits[0]);
 
       if (state.phase === 'playing') {
+        // clean near-edge passes reward the run: +2 coins and +1 combo (only while alive)
+        const graze = extras.nearMiss(obstacles.active, player);
+        if (graze) {
+          const mult = 1 + 0.5 * boost.env;
+          for (let k = 0; k < graze.coins; k++) score.addCoin(mult);
+          const chain = combo.add(1);
+          extras.track('combo', chain.count);
+          ui.setCombo(chain.count, chain.tier, chain.tierUp);
+          if (chain.tierUp && chain.active) {
+            extras.fireworks();
+            state.flash = Math.max(state.flash, 0.14);
+            cameraRig.addShake(0.14);
+            audio.comboTier(chain.tier);
+          }
+          if (chain.voice) audio.playComboVoice(chain.voice);
+          ui.closeCallPop(Math.round(graze.coins * COIN_VALUE * mult), chain.count, chain.tierUp && chain.active);
+          ui.bumpCoins();
+          cameraRig.addShake(0.2);
+          state.flash = Math.max(state.flash, 0.12);
+        }
+
         const ev = boost.update(dt, time, player, particles);
         if (ev === 'end') {
           player.setBoosting(false);
           ui.setBoosting(false);
           audio.boostEnd();
         }
+        // roar envelope drives the wet-street boost fx (rain streaks + shoulder steam)
+        environment.setBoost(boost.env);
+        if (boost.env > 0.05) particles.steamPuff(player.x, player.y, 0.18, dt, boost.env);
 
         if (QUALITY_PRESETS[currentQuality].speedLines) {
           const streak =
@@ -810,6 +874,7 @@ async function boot() {
 
       ground.update(dt, travel);
       track.update(dt, travel, time);
+      environment.setBoost(0);
       environment.update(dt, travel, time, speed);
       particles.update(dt, travel, 0.3);
       cameraRig.update(dt, time, { player, speed, boostEnv: boost.env, deathT: state.deathT });
@@ -826,6 +891,7 @@ async function boot() {
       player.update(dt, 0, false, null);
       boost.update(dt, time, player, null);
       particles.update(dt, 0, 0.2);
+      environment.setBoost(0);
       environment.update(dt, 0, time, 0);
       cameraRig.update(dt, time, { player, speed: 0, boostEnv: 0, deathT: state.deathT });
       updateBeaconMaterials(M, time, 0.15);
@@ -901,6 +967,9 @@ async function boot() {
       ground,
       track,
       environment,
+      showcase,
+      districts,
+      extras,
       startRun,
       goMenu,
       pauseGame,

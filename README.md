@@ -6,9 +6,13 @@ Built with Three.js, plain ES modules, the Web Audio API and a fully procedural 
 
 ![ROMPILIPOMPOM gameplay](docs/gameplay.jpg)
 
-| Main menu | Mobile (landscape) |
+| Main menu | Shop |
 | --- | --- |
-| ![Main menu](docs/menu.jpg) | ![Mobile gameplay](docs/mobile.jpg) |
+| ![Main menu](docs/menu.jpg) | ![Shop](docs/shop.jpg) |
+| **Gameplay** | **Mobile (landscape)** |
+| ![Gameplay](docs/gameplay.jpg) | ![Mobile gameplay](docs/mobile.jpg) |
+
+The full **Harbor Ember** interface design lives in `docs/ui/` as a FigCraft project (`rompilipompom_ui.figcraft`, authored by `build_design.mjs`) with ten mockup renders in `docs/ui/renders/`.
 
 ---
 
@@ -19,7 +23,12 @@ Built with Three.js, plain ES modules, the Web Audio API and a fully procedural 
 - **Three collectibles** — spinning gold **coins** (+1 coin unit of score), rare **harbor amber** crystals (+5 coin units of score, big burst and bell) and **lucky star** coins (+3 coin units of score, +1 roar charge, violet sparks and chime). Lucky stars replace the last 3 coins of a coin run with a 25% chance per breather section. Amber no longer charges the roar; it is pure score.
 - **Coin combo chain** — the first coin starts nothing; the **third** coin within a pickup streak opens the combo. Collect more coins (each coin counts 1, lucky stars 3, amber 5) to grow the chain, and let it drop if **2 seconds** pass without a pickup, when the run ends or when you return to the menu. A compact pill above the touch-control row shows the live count with a pop on every pickup and a tier color shift. Three voiced callouts fire as the chain hits milestones: **15 → "pompa"** (a punchy female arcade announcer), **30 → "amonga"** (a bright young male announcer, a brighter sibling of the ROMPILIPOMPOM voice) and **60 → "kongalala"** (a deep male announcer with chest and growl). Each one opens with a quick two-beat stutter of its first syllable — a light arcade-announcer bounce — before the full word slams in over the tier-up stinger. Higher counts keep the ×N readout and stay in the top tier. The ROMPILIPOMPOM roar voice itself is untouched.
 - **Sculpted 3D mascot** — "Rompi": a stocky stylized shark-headed streetwear figure, built as a high-density procedural sculpt (~367k vertices / ~361k sculpted faces across body and head, Draco-compressed to a ~4 MB GLB). Blue-grey cranium with a white underslung muzzle and throat, a heavy V brow over half-lidded glossy layered eyes, sculpted slanted nostrils, a wide jagged interlocking grin with individual curved fangs, tongue and gums, five carved gill slits per cheek with crest ridges, dermal ripples, scars and a tall falcate dorsal fin with rayed ridges. He wears an oversized black hoodie with the hood down — bunched into a pouch with a hanging V point on the upper back — heavy stacked fabric folds, ribbed cuffs and hem, rope drawstrings with ribbed metal aglets, grommets, crown-over-"R" prints on the chest and across the back, stitched raglan seams, a kangaroo pocket and topstitching; baggy washed charcoal cargo pants with knee and ankle stacking, flat-felled seams, bellows flap pockets and back welt pockets; articulated clawed hands with knuckles, palm creases and curved dark talons; and chunky paneled low-top sneakers with piped and stitched eyestays, metal eyelets, criss-cross laces and bow, tongue label, padded collar, heel pull tab, raised toe cap, midsole pinstripe groove and lugs plus underfoot tread bars. One rigged GLB with seven skeletal clips: `Idle`, `Run`, `Jump`, `Land`, `Slide`, `Boost`, `Death`.
-- **English harbor district** — procedural PBR wet asphalt (albedo, normal, roughness) with puddles reflecting a generated environment map, physically based lights, golden-hour sky with drifting clouds, distant cranes, English neon signs (COFFEE, HARBOR, MOTOR, BAKERY, ANCHOR BAR, 24/7, HOTEL), "ROMPILIPOMPOM — DON'T STOP. RUN." billboards, autumn street trees, instanced leaves, steam vents, light rain and drifting dust.
+- **Harbor Ember UI** — the complete interface has been rebuilt around one design system: near-black harbor panels (`#070608` / `#17100e`), warm ink text, ember/gold gradients, teal and violet accents, and Russo One / Oswald / Inter typography. Main menu, shop, settings, pause, game-over, loading and the in-run HUD (score stack, roar meter, district pill, combo readout, close-call and district banners, touch controls) all share it. Every state was designed first in FigCraft and exported as mockups (`docs/ui/renders/`). On portrait phones the one-time "turn your phone sideways" nudge is now a compact top-left card that never touches the top-right SHOP button.
+- **Living menu showcase** — while the menu is open, Rompi idles on a lit turntable pedestal under a hero camera, ringed by three rotating gold HUD arcs and tick marks. Drag anywhere on the scene to spin him — the spin carries inertia and settles back into a slow auto-rotate. The pedestal folds away the instant a run starts and rebuilds when you return to the menu.
+- **Close-call bonuses** — squeezing past an obstacle without touching it pays out. Clearance is measured continuously against each obstacle's real box while it passes the runner plane (sideways squeeze, skimmed jump or slide, tight vault all count). The best call of a frame triggers a **"CLOSE CALL +50"** pop, a spark burst, a light shake, +2 coins (×1.5 at full roar), +1 combo step and progress toward the Close Calls mission. Real collisions are excluded — the bonus only fires for gaps you actually survived. Close-call pops and district banners use separate anchor lines on desktop, portrait and landscape phones so they never stack on top of each other.
+- **District progression** — the endless street cycles through four districts every **850 m** with a 70 m crossfade: **Harbor Sunset → Neon Market → Wet Pier → Underpass → Harbor Sunset**. Each one owns its fog, sky, sun, hemisphere, fill and neon palette, so the harbor shifts from warm burnt orange to violet neon, cold steel-blue pier to dark sodium-lit underpass. Entering a district fires a "NOW ENTERING" banner with its tagline and updates the district pill under the distance readout.
+- **Wet-street juice** — sneaker plants throw puddle splash bursts; the Roar vents shoulder steam from Rompi; rain streaks lengthen, thicken and fall faster as the boost FOV pushes in; and hard landings, fast-fall skids and boost touches fan asphalt sparks and wet mist off the road.
+- **English harbor district** — procedural PBR wet asphalt (albedo, normal, roughness) with puddles reflecting a generated environment map, physically based lights, golden-hour sky with drifting clouds, distant cranes, English neon signs (COFFEE, HARBOR, MOTOR, BAKERY, ANCHOR BAR, 24/7, HOTEL), "ROMPILIPOMPOM — DON'T STOP. RUN." billboards, autumn street trees, instanced leaves, steam vents, light rain and drifting dust. The district system recolors the whole lighting and neon rig on the fly.
 - **Post-processing chain** — ACES filmic tone mapping, Unreal bloom, SSAO (High/Ultra), depth of field (Ultra) and a custom color grading pass. Low quality skips post-processing entirely.
 - **Endless, escalating track** — 12 pre-built 36 m city blocks recycled in a rolling window; the pattern director assembles obstacle combinations and coin routes that grow denser and faster with distance (13.5 → 34 m/s asymptotic ramp).
 - **Addictive SoundCraft soundtrack** — the music is a 45-second, 24-bar synthwave/outrun loop at 128 BPM in A minor (`public/assets/audio/music_loop.mp3`), scored in the ArtCraft **SoundCraft** DAW with 11 instrument tracks (pumping sidechained saw bass, four-on-the-floor kick, gated snare, hats, toms, lead hook, arpeggio, pad, stabs, sub and cymbals) through chorus/mod-delay spreaders, EQ, bus compression, saturation and plate reverb. A second SoundCraft layer (`public/assets/audio/music_boost.mp3`) — octave-up lead, chugging gate synth and extra hats — sits sample-locked behind the main loop and fades in the instant the Roar fires, so the track lifts during every boost and drops back for the next run-up. Both loops are decoded into Web Audio buffers and looped seamlessly; menu, dying and game-over states pull a warm low-pass over the track, and the announcer ducks it.
@@ -49,7 +58,9 @@ Built with Three.js, plain ES modules, the Web Audio API and a fully procedural 
 - Optional on-screen buttons: ◀ ▶ on the left, jump/slide on the right. Enable them in **Settings → On-screen touch buttons** (Auto shows them on touch devices only).
 - Tap the pause button in the top-right corner.
 
-On a phone held upright, the first main menu of each page load fades in a one-time "turn your phone sideways" nudge for three seconds, then fades it out. It never appears during play, after pausing, or on later menu visits; only refreshing the page brings it back.
+On the main menu, drag Rompi with the mouse or a finger to spin his showcase turntable.
+
+On a phone held upright, the first main menu of each page load fades in a one-time "turn your phone sideways" card for three seconds, then fades it out. It is click-through, sits in the top-left corner clear of the SHOP button, and never appears during play, after pausing, or on later menu visits; only refreshing the page brings it back.
 
 ---
 
@@ -67,12 +78,14 @@ On a phone held upright, the first main menu of each page load fades in a one-ti
 | Coin combo | Opens on the 3rd coin in a streak, ends after 2.0 s with no pickup |
 | Combo value | Coins 1, lucky stars 3, harbor amber 5 — every pickup adds its value |
 | Combo callouts | 15 → **"pompa"** · 30 → **"amonga"** · 60 → **"kongalala"** (higher counts stay in the top tier) |
+| Close call | +2 coins (×1.5 at full roar), +1 combo step, spark burst and "CLOSE CALL" pop — real collisions still kill |
+| Districts | New district every 850 m (70 m crossfade): Harbor Sunset → Neon Market → Wet Pier → Underpass → repeat |
 | Obstacles during roar | No invincibility — a hit is death |
 | Obstacles | Barrier (jump), low portal (slide), crate stack, dumpster, van (change lane) |
 
 Difficulty tiers unlock denser obstacle patterns as distance grows; gaps always leave a traversable line. Hitting an obstacle — even mid-roar — triggers the death animation and the game-over card: final score, distance, coins, previous best and a **NEW RECORD** ribbon when you beat it.
 
-Saved keys (prefix `rpp.`): `highscore`, `totalCoins`, `bestDistance`, `runs`, `settings`. **Settings → Reset progress** clears run stats and keeps your settings.
+Saved keys (prefix `rpp.`): `highscore`, `totalCoins`, `bestDistance`, `runs`, `settings` and `extras` (equipped skin, owned skins, mission progress). **Settings → Reset progress** clears run stats and keeps your settings; the shop's coin bank and skins live in `rpp.extras`.
 
 ---
 
@@ -83,6 +96,7 @@ Saved keys (prefix `rpp.`): `highscore`, `totalCoins`, `bestDistance`, `runs`, `
 - Plain ES modules, HTML5, CSS3 (no UI framework)
 - Web Audio API — SoundCraft-composed music loops decoded and mixed in Web Audio; effects and ambience synthesized at runtime
 - Self-hosted fonts via Fontsource: **Russo One**, **Oswald**, **Inter**
+- FigCraft for the Harbor Ember UI design source and mockup renders (`docs/ui/`)
 - Python (Pillow, NumPy, SciPy) and Blender 5.x for the offline asset pipeline
 
 There are no runtime dependencies beyond Three.js and the bundled fonts. Everything under `public/` loads through relative URLs (`import.meta.env.BASE_URL` → `./`), so the same build works at a domain root, under `https://<user>.github.io/<repo>/`, or in any subfolder.
@@ -170,6 +184,12 @@ rompilipompom/
 ├── index.html                  # App shell: canvas, HUD, loading, menu, pause, settings, game-over DOM
 ├── vite.config.js              # relative base './', dev/preview hosts, Three.js vendor chunk
 ├── .github/workflows/pages.yml # GitHub Pages build + deploy workflow
+├── docs/                       # README screenshots + FigCraft UI design
+│   ├── menu.jpg · shop.jpg · gameplay.jpg · mobile.jpg
+│   └── ui/
+│       ├── build_design.mjs            # authors the FigCraft document (screens + components)
+│       ├── rompilipompom_ui.figcraft   # Harbor Ember design source
+│       └── renders/                    # 10 exported mockups (menu, HUD, shop, settings, …)
 ├── public/
 │   ├── favicon.svg
 │   └── assets/
@@ -209,13 +229,16 @@ rompilipompom/
     ├── game/
     │   ├── materials.js        # texture loading, shared PBR material library, asset URL helper
     │   ├── build.js            # procedural geometry helpers (extrude, sampling, UVs)
-    │   ├── environment.js      # sky, sun/hemisphere/fill lights, fog, rain, dust, environment map
+    │   ├── environment.js      # sky, sun/hemisphere/fill lights, fog, rain, dust, mood palettes, boost rain/haze
+    │   ├── districts.js        # 850 m district cycle, palettes, 70 m crossfade
+    │   ├── showcase.js         # menu turntable pedestal, rings, drag-to-spin orbit
+    │   ├── extras.js           # shop panel, skins, coin bank, missions, close-call graze detection
     │   ├── ground.js           # scrolling wet road plane and lane markings
     │   ├── track.js            # 12 recycled city blocks + placement, trees, signs, steam
     │   ├── obstacles.js        # pooled obstacle types (barrier, portal, crates, dumpster, van)
     │   ├── collectibles.js     # instanced pools + magnet for coins, amber and lucky stars
-    │   ├── particles.js        # pooled spark/smoke systems and burst effects
-    │   ├── player.js           # character controller, skeletal animation blending, physics
+    │   ├── particles.js        # pooled spark/smoke systems, puddle splashes, steam and skid spray
+    │   ├── player.js           # character controller, skeletal animation blending, physics, attract pose
     │   ├── boost.js            # roar charge meter, duration, aura/light/rings, 1.5× speed
     │   ├── combo.js            # coin combo chain: 3-coin start, 2 s window, milestone tiers
     │   ├── collisions.js       # AABB sweep / pickup resolution helpers
@@ -223,9 +246,9 @@ rompilipompom/
     │   ├── director.js         # obstacle pattern library, gaps, difficulty tiers, coin routes, lucky clusters
     │   └── cameraRig.js        # chase camera, lane sway, FOV kick, shake, death orbit
     └── ui/
-        ├── styles.css          # design tokens, screens, menus, dialogs, responsive rules
-        ├── hud.css             # HUD, roar meter/banner, touch buttons, FX overlays
-        └── ui.js               # DOM controller: screens, stats, settings binding, announcements
+        ├── styles.css          # Harbor Ember tokens, screens, menus, shop, dialogs, rotate hint, responsive rules
+        ├── hud.css             # HUD, district pill/banner, close-call pop, roar meter/banner, touch buttons
+        └── ui.js               # DOM controller: screens, stats, settings binding, district + close-call popups
 ```
 
 ---

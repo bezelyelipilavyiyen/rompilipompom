@@ -1,5 +1,6 @@
 /* ==========================================================================
-   ROMPILIPOMPOM — HUD, boost banner, touch controls, FX overlay
+   ROMPILIPOMPOM — Harbor Ember HUD, close-call pop, district banner,
+   boost banner, touch controls, FX overlay
    ========================================================================== */
 
 #fx-layer {
@@ -56,8 +57,6 @@
   mix-blend-mode: screen;
   will-change: opacity;
 }
-
-/* boost state adds pulsing edge glow */
 
 @keyframes boost-edge {
   from {
@@ -151,6 +150,56 @@
   letter-spacing: 0.14em;
 }
 
+/* district pill under the distance readout */
+.district-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(23, 16, 14, 0.78) 0%, rgba(10, 8, 7, 0.7) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.4s ease, border-color 0.4s ease;
+}
+
+.district-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--d-accent, #ff9a3c);
+  box-shadow: 0 0 10px var(--d-accent, #ff9a3c), 0 0 0 2px rgba(255, 255, 255, 0.06);
+  transition: background 0.4s ease, box-shadow 0.4s ease;
+}
+
+.district-pill.is-pulse {
+  animation: district-pill-pulse 0.8s ease;
+}
+
+@keyframes district-pill-pulse {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.1);
+    border-color: var(--d-accent, var(--gold));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* boost meter ------------------------------------------------------------- */
 .boost-meter {
   position: relative;
@@ -161,8 +210,8 @@
   padding: 9px 16px 10px;
   min-width: 214px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 190, 110, 0.28);
-  background: linear-gradient(180deg, rgba(24, 15, 10, 0.78) 0%, rgba(10, 7, 6, 0.72) 100%);
+  border: 1px solid rgba(255, 203, 92, 0.22);
+  background: linear-gradient(180deg, rgba(23, 16, 14, 0.84) 0%, rgba(10, 8, 7, 0.78) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 225, 180, 0.12);
@@ -293,8 +342,8 @@
   height: 44px;
   padding: 0 16px 0 10px;
   border-radius: 99px;
-  border: 1px solid rgba(255, 190, 110, 0.3);
-  background: linear-gradient(180deg, rgba(24, 15, 10, 0.8) 0%, rgba(10, 7, 6, 0.74) 100%);
+  border: 1px solid rgba(255, 203, 92, 0.28);
+  background: linear-gradient(180deg, rgba(23, 16, 14, 0.84) 0%, rgba(10, 8, 7, 0.78) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   font-family: var(--font-head);
@@ -352,8 +401,8 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid rgba(255, 190, 110, 0.3);
-  background: linear-gradient(180deg, rgba(24, 15, 10, 0.8) 0%, rgba(10, 7, 6, 0.74) 100%);
+  border: 1px solid rgba(255, 203, 92, 0.28);
+  background: linear-gradient(180deg, rgba(23, 16, 14, 0.84) 0%, rgba(10, 8, 7, 0.78) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--ink);
@@ -412,11 +461,203 @@
   }
 }
 
+/* close-call graze pop ---------------------------------------------------- */
+.close-call {
+  position: absolute;
+  left: 50%;
+  top: calc(38% + var(--safe-t));
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: 94vw;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.8);
+  will-change: transform, opacity;
+}
+
+.close-call.is-on {
+  animation: close-call-pop 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.close-call .cc-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cc-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(30px, 5.4vw, 64px);
+  line-height: 0.95;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fff8de 0%, #ffd56f 38%, #ff9c3f 72%, #f07218 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(70, 26, 0, 0.55)) drop-shadow(0 0 26px rgba(255, 150, 50, 0.55));
+}
+
+.cc-amount {
+  display: inline-grid;
+  place-items: center;
+  padding: 5px 13px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 242, 205, 0.85);
+  background: linear-gradient(180deg, #ffe392 0%, #ffa232 52%, #f0761a 100%);
+  color: #1d0d02;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: clamp(19px, 2.7vw, 30px);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(255, 140, 30, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: rotate(-4deg);
+}
+
+.cc-sub {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: clamp(9.5px, 1.15vw, 12.5px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+  text-shadow: 0 0 14px rgba(255, 140, 30, 0.85), 0 2px 6px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+@keyframes close-call-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55) rotate(-4deg);
+  }
+  11% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.14) rotate(1.5deg);
+  }
+  22% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-28px) scale(0.96) rotate(0deg);
+  }
+}
+
+/* district entrance banner ------------------------------------------------ */
+.district-banner {
+  position: absolute;
+  left: 50%;
+  top: calc(24% + var(--safe-t));
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: min(760px, 92vw);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+}
+
+.district-banner.is-on {
+  visibility: visible;
+  animation: district-banner-in 2.6s ease forwards;
+  will-change: transform, opacity;
+}
+
+.district-banner .db-rule {
+  display: none;
+}
+
+.db-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.44em;
+  text-transform: uppercase;
+  color: var(--d-accent, var(--ember-hot));
+  text-shadow: 0 0 16px rgba(0, 0, 0, 0.8), 0 0 18px color-mix(in srgb, var(--d-accent, #ff9c3f) 60%, transparent);
+}
+
+.db-kicker::before,
+.db-kicker::after {
+  content: '';
+  width: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--d-accent, var(--ember-hot)));
+  opacity: 0.8;
+}
+
+.db-kicker::after {
+  background: linear-gradient(90deg, var(--d-accent, var(--ember-hot)), transparent);
+}
+
+.db-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(28px, 4.8vw, 54px);
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fff8de 0%, #ffd56f 44%, #ff9c3f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 22px rgba(0, 0, 0, 0.6));
+}
+
+.db-sub {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: clamp(11px, 1.2vw, 13.5px);
+  letter-spacing: 0.06em;
+  color: #f1e4d2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+@keyframes district-banner-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(16px) scale(0.96);
+  }
+  10% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-12px) scale(0.99);
+  }
+}
+
 /* coin combo readout ------------------------------------------------------ */
 .combo-readout {
   position: absolute;
   left: 50%;
-  top: calc(86px + var(--safe-t));
+  top: calc(88px + var(--safe-t));
   transform: translate(-50%, 0) scale(0.92);
   transform-origin: 50% 0;
   display: inline-flex;
@@ -424,8 +665,8 @@
   gap: 10px;
   padding: 5px 18px 6px;
   border-radius: 99px;
-  border: 1px solid rgba(255, 190, 110, 0.32);
-  background: linear-gradient(180deg, rgba(24, 15, 10, 0.8) 0%, rgba(10, 7, 6, 0.72) 100%);
+  border: 1px solid rgba(255, 203, 92, 0.3);
+  background: linear-gradient(180deg, rgba(23, 16, 14, 0.86) 0%, rgba(10, 8, 7, 0.78) 100%);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
   opacity: 0;
@@ -503,7 +744,7 @@
 .boost-banner {
   position: absolute;
   left: 50%;
-  top: 34%;
+  top: 36%;
   width: min(1100px, 96vw);
   transform: translate(-50%, -50%);
   display: grid;
@@ -544,9 +785,7 @@
   text-align: center;
 }
 
-/* Cheap glow: one short blur plus crisp offset copies for the glitch colours.
-   (A 110px multi-layer glow plus separate glitch copies made the browser
-   rasterize several huge blurred text layers on the ignition frame.) */
+/* Cheap glow: one short blur plus crisp offset copies for the glitch colours. */
 .bb-text {
   position: relative;
   font-family: var(--font-display);
@@ -560,9 +799,6 @@
   -webkit-text-stroke: 1.5px rgba(255, 250, 235, 0.75);
 }
 
-/* Transform/opacity only: the entry used to animate blur() and brightness()
-   filters, which repainted this huge glowing wordmark every frame and made
-   the roar ignition stutter on phones. */
 .boost-banner.is-on .bb-text {
   animation: bb-slam 0.62s cubic-bezier(0.16, 1.2, 0.3, 1) both, bb-pulse 0.22s ease-in-out 0.62s infinite alternate;
   will-change: transform, opacity;
@@ -609,8 +845,6 @@
   will-change: transform, opacity;
 }
 
-/* Opacity + translate only — animating letter-spacing reflowed the subtitle
-   text every frame of the roar intro. */
 @keyframes bb-sub-in {
   from {
     opacity: 0;
@@ -734,6 +968,7 @@ body.show-touch .touch-controls {
   .hud-right {
     grid-area: right;
     gap: 8px;
+    padding-top: 6px;
   }
   .hud-center {
     grid-area: center;
@@ -758,6 +993,12 @@ body.show-touch .touch-controls {
   .hud-dist {
     font-size: 13px;
   }
+  .district-pill {
+    margin-top: 6px;
+    padding: 3px 8px 3px 7px;
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+  }
   .coin-pill {
     height: 40px;
     font-size: 18px;
@@ -773,13 +1014,13 @@ body.show-touch .touch-controls {
     height: 40px;
   }
   .boost-banner {
-    top: 38%;
+    top: 40%;
   }
   .bb-sub {
     letter-spacing: 0.32em;
   }
   .combo-readout {
-    top: calc(112px + var(--safe-t));
+    top: calc(150px + var(--safe-t));
     padding: 4px 14px 5px;
     gap: 8px;
   }
@@ -788,6 +1029,16 @@ body.show-touch .touch-controls {
   }
   .combo-count {
     font-size: 18px;
+  }
+  .close-call {
+    top: calc(37% + var(--safe-t));
+    gap: 5px;
+  }
+  .close-call .cc-main {
+    gap: 9px;
+  }
+  .district-banner {
+    top: calc(23% + var(--safe-t));
   }
 }
 
@@ -815,6 +1066,17 @@ body.show-touch .touch-controls {
   .hud-dist {
     font-size: 11px;
   }
+  .district-pill {
+    margin-top: 3px;
+    padding: 2px 7px 2px 6px;
+    font-size: 7.5px;
+    letter-spacing: 0.14em;
+  }
+  .district-dot {
+    width: 6px;
+    height: 6px;
+    flex-basis: 6px;
+  }
   .coin-pill {
     height: 34px;
     font-size: 16px;
@@ -827,10 +1089,10 @@ body.show-touch .touch-controls {
     font-size: 9px;
   }
   .boost-banner {
-    top: 40%;
+    top: 42%;
   }
   .combo-readout {
-    top: calc(60px + var(--safe-t));
+    top: calc(58px + var(--safe-t));
     padding: 3px 12px 4px;
     gap: 7px;
   }
@@ -839,6 +1101,15 @@ body.show-touch .touch-controls {
   }
   .combo-count {
     font-size: 16px;
+  }
+  .close-call {
+    top: calc(46% + var(--safe-t));
+  }
+  .district-banner {
+    top: calc(26% + var(--safe-t));
+  }
+  .db-sub {
+    display: none;
   }
   .tc-btn {
     width: 54px;
@@ -856,5 +1127,14 @@ body.show-touch .touch-controls {
 @media (max-height: 420px) {
   .hud-cap {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .close-call.is-on,
+  .district-banner.is-on {
+    animation-duration: 0.01s;
+    animation-iteration-count: 1;
+    opacity: 1;
   }
 }

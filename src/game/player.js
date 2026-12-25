@@ -165,11 +165,18 @@ export class Player {
     this.mixer.update(0);
   }
 
-  /** Menu attract mode: relaxed jog in place. */
+  /** Menu attract mode: relaxed standing pose on the showcase pedestal. */
   setAttract() {
     this.reset();
     this.mode = 'attract';
-    this._play('Run', 0, 0.62);
+    if (this.actions.Idle) {
+      this.mixer.stopAllAction();
+      this.current = null;
+      this.currentName = '';
+      this._play('Idle', 0.2, 1);
+    } else {
+      this._play('Run', 0, 0.62);
+    }
   }
 
   // ---------------------------------------------------------------- inputs
@@ -213,7 +220,7 @@ export class Player {
     return true;
   }
 
-  _startSlide(cb) {
+  _startSlide(cb, skid = 0) {
     this.sliding = true;
     this.slideTimer = SLIDE_TIME;
     this.slideQueued = false;
@@ -221,15 +228,15 @@ export class Player {
     this.mode = 'slide';
     this._prevPhase = -1;
     this._play('Slide', 0.07, ONESHOT.Slide.ts);
-    cb && cb('slide');
+    cb && cb('slide', skid);
   }
 
-  _land(cb) {
+  _land(cb, impact = 0) {
     this.landTimer = 0.25;
     this.mode = 'land';
     this._prevPhase = -1;
     this._play('Land', 0.06, ONESHOT.Land.ts);
-    cb && cb('land');
+    cb && cb('land', impact);
   }
 
   // ----------------------------------------------------------------- boost
@@ -284,12 +291,14 @@ export class Player {
       this.y += this.vy * dt;
       if (this.y <= 0) {
         this.y = 0;
+        const impact = -this.vy;
         this.vy = 0;
         this.grounded = true;
         if (this.dead) {
           // ragdoll clip keeps playing on the ground
         } else if (this.slideQueued) {
           // fast-fall lands straight into the slide (also allowed during the roar)
+          if (impact > 15) cb && cb('skid', impact);
           this._startSlide(cb);
         } else if (boosting) {
           // boost continues; animation state is owned by the boost block
@@ -299,7 +308,7 @@ export class Player {
             this._play('Run', 0.18, this._runSpeedScale(speed));
           }
         } else {
-          this._land(cb);
+          this._land(cb, impact);
         }
       }
     }
